@@ -62,9 +62,10 @@ sudah terkunci sebagai skill; aplikasinya belum di-scaffold.
 | # | Item | Status |
 |---|---|---|
 | 1.1 | Ingestion AGA (crawl → clean → chunk → embed) | 🟡 Pipeline selesai, belum dijalankan sungguhan | `workers/ingest/`, 36 test lulus. GAA ditunda (robots.txt anti-scraping). Storage masih JSON lokal, belum Postgres/pgvector. Butuh `CRAWLER_CONTACT_EMAIL` sebelum crawl nyata |
-| 1.2 | Chat RAG + tool calling + sitasi | ✅ Orchestrator selesai, diverifikasi live ke gpt-5.5 | `/api/chat`, `lib/llm/`, `lib/rag/`; 80 test JS + 37 test Python lulus. Retrieval lokal (BM25+cosine) atas `.cache/` yang masih kosong (belum crawl) — jawaban jujur "no_context" sampai ada data. UI chat & streaming belum dibangun |
+| 1.2 | Chat RAG + tool calling + sitasi | ✅ Orchestrator selesai, diverifikasi live ke gpt-5.5 | `/api/chat`, `lib/llm/`, `lib/rag/`; 90 test JS + 37 test Python lulus. Retrieval lokal (BM25+cosine) atas `.cache/` — sebelumnya kosong (belum crawl AGA), sekarang terisi 30 chunk hasil `npm run index-hub` yang mengindex bagian artikel `/learn` yang membawa sitasi `<Cite>` nyata (lihat 1.1b). UI chat & streaming belum dibangun |
+| 1.1b | Index konten Knowledge Hub ke RAG store | ✅ Pipeline selesai & terverifikasi | `apps/web/scripts/index-hub-content.tsx` (`npm run index-hub -- --no-embed` / tanpa flag untuk embed sungguhan) me-render tiap artikel `/learn`, ekstrak blok yang membawa `<Cite>` nyata (skip yang tidak, termasuk tabel angka standar — itu tetap wajib lewat tool + config, bukan RAG), lalu tulis ke `workers/ingest/.cache/hub-*.json` dengan skema chunk yang sama dipakai `retrieve.ts`. Idempotent penuh tiap run (hapus dulu lalu tulis ulang). 10 test baru (`hub-extract.test.ts`, `standard-family.test.ts`) |
 | 1.3 | 3 kalkulator (thickness, durability, reactivity) | ✅ Logic + API selesai | `apps/web/lib/tools/`, `/api/tools/[name]`; 52 test lulus. UI form kalkulator (`/tools` masih halaman info) belum dibangun |
-| 1.4 | 10 halaman knowledge hub | ⬜ Belum |
+| 1.4 | 10 halaman knowledge hub | ✅ Konten selesai | `apps/web/app/(hub)/learn/`; 10 artikel (proses, metalurgi, pemilihan baja, desain, spesifikasi, inspeksi, repair, duplex, korosi, durability), bersitasi AGA/GAA nyata (riset via web search, bukan dikarang), angka dari `packages/engineering-config/` dibaca langsung di halaman spesifikasi/pemilihan-baja/korosi/durability. Ditambah `/glossary` dan `/sources`. `npm run build`, `tsc --noEmit`, `eslint`, dan 90 test lulus |
 
 ### Fase 2 — Kualitas
 
@@ -125,7 +126,9 @@ dihapus dari cakupan.
 │   ├── hdg-content-writer/        # Konten knowledge hub
 │   └── hdg-answer-eval/           # Golden set & metrik kualitas
 ├── apps/web/                      # Next.js 15 + TypeScript + Tailwind
-│   ├── app/(hub)/learn/[slug]/    # halaman artikel
+│   ├── app/(hub)/learn/           # 10 artikel knowledge hub (_content/, _components/)
+│   ├── app/(hub)/glossary/        # glosarium EN↔ID
+│   ├── app/(hub)/sources/         # daftar sumber AGA/GAA yang disitasi
 │   ├── app/chat/                  # UI chat
 │   ├── app/tools/                 # kalkulator
 │   ├── app/api/chat/route.ts

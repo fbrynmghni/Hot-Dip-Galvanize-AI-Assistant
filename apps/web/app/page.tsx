@@ -20,7 +20,7 @@ const modules = [
     tag: "HUB · REFERENCE",
     accent: "var(--steel-400)",
     label: "Knowledge hub",
-    desc: "Artikel, glosarium, dan tabel standar — masih dalam pengerjaan.",
+    desc: "10 artikel proses sampai life-cycle cost, glosarium, dan tabel standar — bersitasi AGA/GAA.",
   },
 ];
 
@@ -41,9 +41,9 @@ export default function Home() {
             Dari baja dingin ke <span className="temper-text">seng cair panas</span>, dijawab dengan sitasi.
           </h1>
           <p className="mt-6 max-w-xl text-base text-steel-300">
-            Knowledge hub dan AI assistant untuk hot dip galvanizing. Chat dan
-            kalkulator sudah bisa dicoba — knowledge hub masih dalam
-            pengerjaan. Sumber utama: AGA dan GAA.
+            Knowledge hub dan AI assistant untuk hot dip galvanizing. Chat,
+            kalkulator, dan knowledge hub sudah bisa dicoba. Sumber utama: AGA
+            dan GAA.
           </p>
         </div>
       </section>
