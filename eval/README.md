@@ -6,7 +6,9 @@ lengkap ada di skill `.claude/skills/hdg-answer-eval/` (`references/golden-set.m
 
 ## Isi
 
-- **`golden-set.ts`** -- 20 kasus awal (target skill: ≥ 150), typed TS
+- **`golden-set.ts`** -- 51 kasus (target skill: ≥ 150; batch 1 id 1-20,
+  batch 2 id 21-51 -- lihat header file & `hdg-answer-eval/references/
+  golden-set.md` "Arah penumbuhan ke 150" untuk sisa prioritas), typed TS
   (bukan YAML, supaya type-checked tanpa dependency parser baru). Setiap
   kasus: pertanyaan, `expectedTool`/`expectedToolInput` (bila berlaku),
   `mustInclude`/`mustNotInclude`, `requiresClarification`, `safetyPoints`.
@@ -19,11 +21,16 @@ lengkap ada di skill `.claude/skills/hdg-answer-eval/` (`references/golden-set.m
 ```
 npm run eval                # semua kasus, dari root repo
 npm run eval -- --id=3      # satu kasus (debug)
+npm run eval -- --no-judge  # skip LLM-judge (faithfulness/citation) -- lebih murah
 ```
 
 **Biaya:** setiap kasus = satu chat completion sungguhan ke OpenAI (gpt-5.5)
-lewat orchestrator yang sama dipakai `/api/chat` -- bukan API baru, tapi tetap
-biaya nyata per run. Jalankan manual saat ada perubahan system prompt, config
+lewat orchestrator yang sama dipakai `/api/chat`, **plus satu panggilan
+LLM-judge tambahan** (faithfulness + citation accuracy, model bisa dibedakan
+lewat env `OPENAI_JUDGE_MODEL`) -- jadi ~2x biaya chat completion per kasus
+dibanding sebelum judge diimplementasikan. Pakai `--no-judge` untuk kembali
+ke metrik deterministik saja (numeric/mixup/safety/tool-call) saat cuma perlu
+cek cepat & murah. Jalankan manual saat ada perubahan system prompt, config
 standar, atau tool -- bukan otomatis di CI/git hook.
 
 ## Yang sudah diukur vs belum
@@ -35,9 +42,15 @@ standar, atau tool -- bukan otomatis di CI/git hook.
 | Safety recall | ✅ Keyword-based per `safetyPoints` (venting/embrittlement/engineer_in_the_loop) -- heuristik, bukan LLM-judge, jadi bisa false-negative bila model memparafrase di luar kata kunci yang dicek. |
 | requires_clarification | ✅ Gagal bila tool terpanggil atau ada angka di jawaban tanpa klarifikasi. |
 | Tool-call correctness | ✅ Ekstra di luar 5 metrik skill -- verifikasi tool yang benar-benar terpanggil model (nama + argumen kunci), bukan cuma isi jawaban akhir. |
-| Faithfulness | ⬜ **Belum** -- butuh LLM-judge per klaim atomik (metrics.md #1). Ditandai STUB di laporan. |
-| Citation accuracy | ⬜ **Belum** -- butuh LLM-judge per pasangan (klaim, URL) (metrics.md #2). Ditandai STUB di laporan. |
+| Faithfulness | ✅ LLM-judge (metrics.md #1) -- jawaban dipecah jadi klaim atomik, dinilai terhadap `<context>` retrieval ATAU tool evidence (hasil tool dihitung ulang bypass model, sama seperti numeric correctness). Skor dilaporkan agregat (micro-average lintas semua klaim), **tidak** menggerbang pass/fail per kasus -- targetnya ≥0,90 di korpus, bukan zero-tolerance per kasus. |
+| Citation accuracy | ✅ LLM-judge (metrics.md #2) -- untuk tiap URL di baris "Sumber:" jawaban, judge menilai relevansi teks chunk terhadap isi jawaban. Sama seperti faithfulness: agregat, tidak menggerbang pass/fail per kasus. Catatan: format jawaban saat ini cuma satu baris sitasi gabungan di akhir (bukan sitasi inline per klaim), jadi ini menilai relevansi per-URL terhadap keseluruhan jawaban, bukan pasangan (klaim spesifik, URL) yang presisi seperti definisi ideal metrics.md #2. |
 | Review manual (30/minggu) | ⬜ Proses manual, bukan skrip -- di luar cakupan runner ini. |
+
+**Keandalan judge:** LLM-judge bisa gagal (network/parse JSON) tanpa menggagalkan
+seluruh run -- kasus yang judge-nya error dilaporkan terpisah di "JUDGE ERROR"
+dan DIKECUALIKAN dari skor faithfulness/citation (bukan dihitung 0). Judge juga
+belum divalidasi terhadap sampel review manual manusia (metrik ke-6 di atas) --
+skornya indikatif, bukan ground truth.
 
 ## Menumbuhkan ke 150 kasus
 

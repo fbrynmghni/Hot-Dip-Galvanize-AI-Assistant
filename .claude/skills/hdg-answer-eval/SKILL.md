@@ -91,7 +91,9 @@ Ini kontrak dua arah dengan skill lain. Golden set bertambah **setiap kali**:
 - **Ditemukan jawaban salah di produksi** — sebelum memperbaikinya, tulis
   kasusnya dulu.
 
-Target ≥ 150 kasus; 20 kasus awal ada di `references/golden-set.md`.
+Target ≥ 150 kasus; 51 ada sekarang di `eval/golden-set.ts` (20 di
+`references/golden-set.md`, 31 lagi langsung di `golden-set.ts` -- lihat
+"Arah penumbuhan ke 150" di file referensi itu untuk sisa prioritas).
 
 ## Menjalankan eval
 
@@ -102,6 +104,7 @@ ditindaklanjuti.
 
 ## Referensi
 
-- **`references/golden-set.md`** — 20 kasus awal, siap ditumbuhkan.
+- **`references/golden-set.md`** — 20 kasus awal (batch 1) + status
+  penumbuhan ke 150 (batch 2 ada di `eval/golden-set.ts`, bukan di sini).
 - **`references/metrics.md`** — definisi rinci tiap metrik, cara hitung, dan
   format laporan.

@@ -48,7 +48,11 @@ const MAX_TOOL_STEPS = 5;
 const MAX_COMPLETION_TOKENS = 2000; // gpt-5.5 reasoning model -- reasoning tokens ikut kuota ini
 const CONFIDENCE_RANK: Record<RetrieveResult["confidence"], number> = { ok: 2, low: 1, no_context: 0 };
 
-function contextBlock(chunks: RetrievedChunk[]): string {
+// Exported supaya konsumen lain (mis. eval runner's LLM-judge) bisa
+// menampilkan chunk retrieval ke model dengan format PERSIS sama seperti
+// yang benar-benar dilihat model chat -- bukan reimplementasi terpisah yang
+// diam-diam berbeda (tanpa title, tanpa fallback "tidak ada dokumen").
+export function contextBlock(chunks: RetrievedChunk[]): string {
   if (chunks.length === 0) {
     return "<context>\n(Tidak ada dokumen relevan ditemukan di knowledge base.)\n</context>";
   }

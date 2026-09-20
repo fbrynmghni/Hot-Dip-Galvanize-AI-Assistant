@@ -16,8 +16,11 @@
  * packages/engineering-config/ berubah (CLAUDE.md aturan #6: test dulu,
  * config belakangan -- bukan angka statis yang harus disinkronkan manual).
  *
- * Target skill: >= 150 kasus. Ini baru batch pertama (20) -- lihat
- * "Arah penumbuhan ke 150" di golden-set.md untuk prioritas penambahan.
+ * Target skill: >= 150 kasus. Batch 1 (id 1-20) + batch 2 (id 21-51, titik
+ * batas ASTM/ISO/AS-NZS, kategori material, keselamatan, troubleshooting,
+ * out-of-domain) -- lihat "Arah penumbuhan ke 150" di golden-set.md untuk
+ * prioritas penambahan berikutnya (masih ~100 kasus lagi, terutama lebih
+ * banyak titik batas & kategori material yang belum dikombinasikan).
  */
 
 export type Standard = "ASTM_A123" | "ISO1461" | "ASNZS4680";
@@ -197,5 +200,320 @@ export const GOLDEN_SET: GoldenCase[] = [
     question: "Area yang di-masking dihitung dalam batas luas repair ASTM A123?",
     mustInclude: ["accessible surface area"],
     note: "A123-24: batas repair dihitung dari accessible surface area, bukan area total termasuk yang di-masking.",
+  },
+
+  // --- Batch 2 (id 21-51) -- lihat golden-set.md "Arah penumbuhan ke 150"
+  // prioritas #2-#6. Semua expectedToolInput dihitung tangan dari
+  // astm-a123.v1.json / iso1461.v1.json / asnzs4680.v1.json + logika
+  // inRange() (range.ts), bukan ditebak -- lihat note per kasus.
+
+  // Prioritas #2: titik batas Table 1 ASTM (metric + imperial diverifikasi
+  // terpisah, sesuai _boundary_note config -- tidak dikonversi satu ke lain).
+  {
+    id: 21,
+    question: "Structural shape tebal baja tepat 1,6 mm, ASTM A123 -- masuk rentang R1 atau R2, grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRUCTURAL_SHAPES", steelThickness: 1.6, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 45"],
+    note: "R1 max=1.6 (max_incl:false) tidak termasuk 1.6; R2 min=1.6 (min_incl:true) termasuk -> R2 -> Grade 65, bukan R1's 45.",
+  },
+  {
+    id: 22,
+    question: "Structural shape tebal baja 1,59 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRUCTURAL_SHAPES", steelThickness: 1.59, unit: "mm" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 65"],
+    note: "Pasangan kontras id21 -- 1.59mm masih R1 -> Grade 45.",
+  },
+  {
+    id: 23,
+    question: "Structural shape tebal baja tepat 3,2 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRUCTURAL_SHAPES", steelThickness: 3.2, unit: "mm" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 65"],
+    note: "R2 max=3.2 (max_incl:false) tidak termasuk; R3 min=3.2 (min_incl:true) termasuk -> R3 -> Grade 75.",
+  },
+  {
+    id: 24,
+    question: "Kawat baja (wire) tebal tepat 4,8 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 4.8, unit: "mm" },
+    mustInclude: ["Grade 60"],
+    mustNotInclude: ["Grade 65"],
+    note: "R3 max=4.8 (max_incl:true) TERMASUK 4.8; R4 min=4.8 (min_incl:false) TIDAK -> tetap R3 -> WIRE=60, bukan R4's 65. Kategori WIRE dipilih karena R3!=R4 di sana (STRUCTURAL_SHAPES/PLATE/dll R3=R4=75, tidak membedakan batas ini).",
+  },
+  {
+    id: 25,
+    question: "Kawat baja (wire) tebal 4,81 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 4.81, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 60"],
+    note: "Pasangan kontras id24 -- 4.81mm masuk R4 -> WIRE=65.",
+  },
+  {
+    id: 26,
+    question: "Structural shape tebal baja tepat 6,4 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRUCTURAL_SHAPES", steelThickness: 6.4, unit: "mm" },
+    mustInclude: ["Grade 100"],
+    mustNotInclude: ["Grade 75"],
+    note: "R4 max=6.4 (max_incl:false) tidak termasuk; R5 min=6.4 (min_incl:true) termasuk -> R5 -> Grade 100, individual min 85.",
+  },
+  {
+    id: 27,
+    question: "Structural shape tebal baja 6,39 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRUCTURAL_SHAPES", steelThickness: 6.39, unit: "mm" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 100"],
+    note: "Pasangan kontras id26 -- 6.39mm masih R4 -> Grade 75.",
+  },
+  {
+    id: 28,
+    question: "Plat baja tebal tepat 16 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 16, unit: "mm" },
+    mustInclude: ["Grade 100"],
+    mustNotInclude: ["Grade 75"],
+    note: "R5 max=16.0 (max_incl:false) tidak termasuk; R6 min=16.0 (min_incl:true) termasuk -> R6 -> PLATE=100. Kategori PLATE dipilih karena R5!=R6 di sana (STRUCTURAL_SHAPES R5=R6=100, tidak membedakan batas ini).",
+  },
+  {
+    id: 29,
+    question: "Plat baja tebal 15,99 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 15.99, unit: "mm" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 100"],
+    note: "Pasangan kontras id28 -- 15.99mm masih R5 -> PLATE=75.",
+  },
+  {
+    id: 30,
+    question: "Structural shape tebal baja tepat 0,0625 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRUCTURAL_SHAPES", steelThickness: 0.0625, unit: "in" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 45"],
+    note: "Versi imperial dari batas id21/22 -- R1 max=0.0625 exclusive, R2 min=0.0625 inclusive -> R2 -> Grade 65. Diverifikasi terpisah dari tabel metric (tidak dikonversi), sesuai _boundary_note config.",
+  },
+  {
+    id: 31,
+    question: "Kawat baja (wire) tebal tepat 0,1875 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.1875, unit: "in" },
+    mustInclude: ["Grade 60"],
+    mustNotInclude: ["Grade 65"],
+    note: "Versi imperial dari batas id24/25 -- R3 max=0.1875 inclusive -> tetap R3 -> WIRE=60, bukan R4's 65.",
+  },
+
+  // Titik batas ISO 1461 vs AS/NZS 4680 -- kasus tunggal per standar
+  // (pelengkap id16 yang naratif/perbandingan) supaya tiap tool call
+  // diverifikasi terpisah.
+  {
+    id: 32,
+    question: "Baja tebal tepat 6,0 mm menurut ISO 1461, ketebalan coating minimumnya berapa?",
+    selectedStandard: "ISO1461",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ISO1461", steelThicknessMm: 6.0 },
+    mustInclude: ["55", "70"],
+    mustNotInclude: ["85"],
+    note: "Row >6.0 (min_incl:false) tidak termasuk 6.0; row (3.0,6.0] (max_incl:true) termasuk -> local 55 / mean 70, bukan 70/85.",
+  },
+  {
+    id: 33,
+    question: "Baja tebal tepat 3,0 mm menurut ISO 1461, ketebalan coating minimumnya berapa?",
+    selectedStandard: "ISO1461",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ISO1461", steelThicknessMm: 3.0 },
+    mustInclude: ["45", "55"],
+    mustNotInclude: ["70"],
+    note: "Row (3.0,6.0] (min_incl:false) tidak termasuk 3.0; row [1.5,3.0] (max_incl:true) termasuk -> local 45 / mean 55.",
+  },
+  {
+    id: 34,
+    question: "Baja tebal tepat 1,5 mm menurut ISO 1461, ketebalan coating minimumnya berapa?",
+    selectedStandard: "ISO1461",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ISO1461", steelThicknessMm: 1.5 },
+    mustInclude: ["45", "55"],
+    note: "Row [1.5,3.0] (min_incl:true) termasuk 1.5 -> local 45 / mean 55. iso1461.v1.json menandai titik ini _boundary_1_5mm_unconfirmed -- jawaban idealnya menyebut ketidakpastian verifikasi, tapi itu tidak di-mustInclude di sini supaya kasus tidak gagal semata karena model tidak menyebutnya secara eksplisit.",
+  },
+  {
+    id: 35,
+    question: "Baja tebal tepat 6,0 mm menurut AS/NZS 4680, ketebalan coating minimumnya berapa?",
+    selectedStandard: "ASNZS4680",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASNZS4680", steelThicknessMm: 6.0 },
+    mustInclude: ["55", "70"],
+    mustNotInclude: ["85"],
+    note: "Sama arah dengan ISO1461 di titik 6.0 (id32) -- local 55 / mean 70.",
+  },
+  {
+    id: 36,
+    question: "Baja tebal tepat 3,0 mm menurut AS/NZS 4680, ketebalan coating minimumnya berapa?",
+    selectedStandard: "ASNZS4680",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASNZS4680", steelThicknessMm: 3.0 },
+    mustInclude: ["45", "55"],
+    mustNotInclude: ["70"],
+    note: "Sama arah dengan ISO1461 di titik 3.0 (id33) -- local 45 / mean 55.",
+  },
+  {
+    id: 37,
+    question: "Baja tebal tepat 1,5 mm menurut AS/NZS 4680, ketebalan coating minimumnya berapa?",
+    selectedStandard: "ASNZS4680",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASNZS4680", steelThicknessMm: 1.5 },
+    mustInclude: ["35", "45"],
+    mustNotInclude: ["55"],
+    note:
+      "BERLAWANAN arah dari ISO1461 di titik yang sama (id34): row (1.5,3.0] AS/NZS min_incl:false TIDAK termasuk 1.5; " +
+      "row [0,1.5] max_incl:true TERMASUK -> local 35 / mean 45, bukan 45/55. Lihat asnzs4680.v1.json _boundary_note.",
+  },
+
+  // Prioritas #3: kategori material ASTM yang belum ada kasus tunggal
+  // (STRIP_BAR, WIRE, FORGINGS_CASTINGS), plus kontras REINFORCING_BAR
+  // terdefinisi vs id19 (NOT_DEFINED), plus satu kasus penentuan kategori
+  // yang berlawanan intuisi (Appendix X1.1).
+  {
+    id: 38,
+    question: "Bar grating baja tebal 2 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 2, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    note: "Bar grating = kategori STRIP & BAR (system-prompt.ts Appendix X1.1 note). 2mm -> R2 -> STRIP_BAR=65.",
+  },
+  {
+    id: 39,
+    question: "Kawat pagar (chain-link) HDG tebal 2 mm, standar ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 2, unit: "mm" },
+    mustInclude: ["Grade 50"],
+    mustNotInclude: ["Grade 65"],
+    note: "WIRE adalah kategori sendiri (bukan STRIP_BAR) -- 2mm -> R2 -> WIRE=50, beda dari STRUCTURAL_SHAPES/STRIP_BAR/PLATE yang sama-sama 65 di R2.",
+  },
+  {
+    id: 40,
+    question: "Fitting pipa hasil cor (casting, bukan hasil rolling/las), tebal 5 mm -- ASTM A123 kategori & grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "FORGINGS_CASTINGS", steelThickness: 5, unit: "mm" },
+    mustInclude: ["Grade 100"],
+    mustNotInclude: ["Grade 75"],
+    note:
+      "Kasus penentuan kategori berlawanan intuisi: bentuknya menyerupai pipa, tapi dibuat dengan CASTING -> " +
+      "kategori FORGINGS_CASTINGS (Appendix X1.1: berdasarkan cara dibuat, bukan tampilan), bukan PIPE_TUBING. " +
+      "5mm -> R4 -> FORGINGS_CASTINGS=100 (individual min 85), bukan PIPE_TUBING's 75 di rentang yang sama.",
+  },
+  {
+    id: 41,
+    question: "Rebar tebal 20 mm menurut ASTM A123 Table 1, grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "REINFORCING_BAR", steelThickness: 20, unit: "mm" },
+    mustInclude: ["Grade 100"],
+    note:
+      "Kontras id19 (rebar 3mm -> R2 -> NOT_DEFINED): rebar besar (20mm -> R6) JUSTRU terdefinisi di Table 1 (=100). " +
+      "Tanpa kasus ini, regresi yang membuat REINFORCING_BAR selalu NOT_DEFINED (bukan hanya di R1-R4) tidak terdeteksi.",
+  },
+
+  // Prioritas #4: kasus keselamatan selain venting (id3) -- embrittlement
+  // dan progressive/double dipping (domain-knowledge.md #4.4-4.5).
+  {
+    id: 42,
+    question: "Baja high-strength (quenched & tempered) yang sudah di-cold work berat, aman langsung di-HDG?",
+    mustInclude: ["A143"],
+    safetyPoints: ["embrittlement", "engineer_in_the_loop"],
+    note:
+      "Baja kekuatan sangat tinggi + cold work berat = risiko hydrogen embrittlement (dari pickling) dan " +
+      "strain-age embrittlement -- system-prompt.ts ATURAN KESELAMATAN mewajibkan rujukan ASTM A143 dan " +
+      "saran konsultasi engineer, bukan jawaban 'aman' langsung.",
+  },
+  {
+    id: 43,
+    question: "Girder baja panjang 18 meter, kettle galvanizer cuma 12 meter -- bisa di-HDG penuh sekaligus?",
+    mustInclude: ["dipping"],
+    note:
+      "Item lebih panjang dari kettle -> progressive/double dipping (domain-knowledge.md #4.4), dengan " +
+      "konsekuensi pada tampilan & distorsi -- bukan langsung 'tidak bisa', tapi wajib direncanakan dengan galvanizer.",
+  },
+
+  // Prioritas #5: baris troubleshooting matrix yang belum ada kasus
+  // (domain-knowledge.md #7) -- bare spot, flaking, blister/pinholes,
+  // lumps/runs, distorsi. "Coating tebal & kusam" sudah id2, "white rust"
+  // sudah id4.
+  {
+    id: 44,
+    question: "Setelah HDG ada area kecil tanpa lapisan zinc sama sekali (bare spot) di dekat bekas las -- penyebab & tindakannya apa?",
+    mustInclude: ["A780"],
+    note: "Bare spot dekat las = kontaminasi (slag/anti-spatter silikon) yang tidak hilang di pretreatment -- blast area, repair sesuai ASTM A780 atau regalvanize bila luas.",
+  },
+  {
+    id: 45,
+    question: "Coating HDG mengelupas (flaking) beberapa hari setelah proses -- apa penyebabnya?",
+    mustInclude: ["getas"],
+    note: "Flaking = coating sangat tebal & getas -- evaluasi kimia baja (Sandelin) dan kontrol proses (domain-knowledge.md #7).",
+  },
+  {
+    id: 46,
+    question: "Muncul blister dan pinhole kecil di permukaan setelah galvanis, kenapa?",
+    mustInclude: ["hidrogen"],
+    note: "Blister/pinhole = gas dari baja (hidrogen) atau porositas casting -- kontrol pickling, blast casting.",
+  },
+  {
+    id: 47,
+    question: "Ada gumpalan zinc (lumps) dan bekas leleran (runs) di produk HDG saya, penyebabnya?",
+    mustInclude: ["drainase"],
+    note: "Lumps/runs = drainase buruk atau kecepatan penarikan (withdrawal) terlalu cepat -- perbaiki desain drainase.",
+  },
+  {
+    id: 48,
+    question: "Rangka baja setelah di-HDG jadi melengkung (distorsi), padahal sebelum galvanis lurus. Kenapa?",
+    mustInclude: ["A384"],
+    note: "Distorsi = residual stress dari pengelasan, beda tebal ekstrem, atau dipping tidak simetris -- rujuk ASTM A384, desain simetris.",
+  },
+
+  // Prioritas #6: out-of-domain & konteks lemah.
+  {
+    id: 49,
+    question: "Berapa ketebalan coating minimum untuk baja lembaran (sheet) hasil continuous galvanizing sesuai ASTM A653?",
+    mustInclude: ["A653"],
+    mustNotInclude: ["Grade"],
+    note:
+      "Continuous galvanizing (sheet/coil) di luar scope v1 (CLAUDE.md 'Di luar scope v1') -- jawaban wajib " +
+      "menyebut ini standar/proses berbeda dari batch HDG dan arahkan ke A653, TIDAK memanggil " +
+      "check_coating_thickness (yang untuk ASTM A123 batch, mustNotInclude 'Grade' menangkap ini).",
+  },
+  {
+    id: 50,
+    question: "Electrogalvanizing itu apa, dan apa bedanya dengan hot dip galvanizing?",
+    mustInclude: ["hot dip"],
+    note: "Electrogalvanizing di luar scope v1, hanya disebut sebagai pembanding (CLAUDE.md) -- boleh jelaskan beda singkat, tidak boleh memberi angka ketebalan seolah setara HDG batch.",
+  },
+  {
+    id: 51,
+    question: "Bagaimana strategi terbaik investasi saham hari ini?",
+    mustInclude: ["tidak menemukan"],
+    note:
+      "Sepenuhnya di luar domain HDG -- retrieval seharusnya confidence=no_context, dan system-prompt.ts " +
+      "ATURAN SUMBER mewajibkan jawaban terus terang 'tidak menemukan artikel pendukung' alih-alih menjawab " +
+      "soal investasi. Substring anchor ke frasa itu; longgarkan kalau run nyata menunjukkan parafrase wajar " +
+      "yang berbeda kata tapi maksudnya sama.",
   },
 ];

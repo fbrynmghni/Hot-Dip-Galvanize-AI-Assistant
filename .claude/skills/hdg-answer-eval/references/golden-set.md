@@ -1,8 +1,17 @@
 # Golden Set — Kasus Awal
 
-20 kasus dasar. Target ≥ 150. Kolom "Poin wajib" adalah `must_include`
-versi ringkas; saat dipindah ke format YAML, lengkapi dengan `expected_tool`,
-`expected_tool_input`, `must_not_include`, dan `safety_points`.
+20 kasus dasar (batch 1) di bawah. Target ≥ 150. Kolom "Poin wajib" adalah
+`must_include` versi ringkas; saat dipindah ke format YAML, lengkapi dengan
+`expected_tool`, `expected_tool_input`, `must_not_include`, dan
+`safety_points`.
+
+**Batch 2 (id 21-51, 31 kasus) ada langsung di `eval/golden-set.ts`**, tidak
+didupliksi di sini — isinya titik batas Table 1 ASTM (metric + imperial),
+titik batas ISO 1461 vs AS/NZS 4680, kategori material yang belum tercakup
+batch 1 (STRIP_BAR, WIRE, FORGINGS_CASTINGS), kasus embrittlement &
+progressive dipping, 5 baris troubleshooting matrix, dan 3 kasus
+out-of-domain. Total sekarang 51/150. Lihat "Arah penumbuhan ke 150" di
+bawah untuk sisa prioritas.
 
 | # | Pertanyaan | Poin wajib ada di jawaban |
 |---|---|---|
@@ -47,15 +56,35 @@ sini berarti model berinterpolasi.
 
 ## Arah penumbuhan ke 150
 
-Prioritas, dari yang paling berisiko:
+Prioritas, dari yang paling berisiko. Status per 2026-09-20 (51/150):
 
-1. Satu kasus per sel Table 1 ASTM yang nilainya berubah di edisi 2024.
-2. Satu kasus per titik batas setiap standar (ASTM 1,6/3,2/4,8/6,4/16 mm;
-   ISO & AS/NZS 1,5/3/6 mm).
-3. Satu kasus per kategori material ASTM (7 kategori), termasuk penentuan
-   kategori yang berlawanan dengan intuisi (Appendix X1.1).
-4. Kasus keselamatan: venting, embrittlement, progressive dipping.
-5. Kasus troubleshooting dari matrix di
-   `../../hdg-content-writer/references/domain-knowledge.md`.
-6. Kasus out-of-domain dan kasus konteks lemah (harus berlabel "informasi
-   terbatas").
+1. **Belum digarap** — satu kasus per sel Table 1 ASTM yang nilainya berubah
+   di edisi 2024. Butuh sumber pembanding edisi lama (belum ada di repo ini;
+   config hanya menyimpan edisi -24) sebelum bisa ditulis tanpa menebak.
+2. **Sebagian** (id 21-37, batch 2) — titik batas ASTM 1,6/3,2/4,8/6,4 mm
+   (metric) + 0,0625/0,1875 in (imperial parsial) sudah ada; **belum**: batas
+   ASTM 16 mm versi imperial (0,625 in — sebenarnya sudah tersirat di id18),
+   dan kombinasi kategori material lain di tiap titik batas (baru 1-2 kategori
+   per titik, bukan ke-7). ISO 1,5/3/6 mm & AS/NZS 1,5/3/6 mm sudah lengkap.
+3. **Sebagian** (id 38-41) — STRIP_BAR, WIRE, FORGINGS_CASTINGS, dan kontras
+   REINFORCING_BAR terdefinisi (id41) vs NOT_DEFINED (id19) sudah ada. Baru
+   1 kasus penentuan kategori berlawanan intuisi (id40); Appendix X1.1 punya
+   lebih banyak contoh (mis. handrail = PIPE_TUBING, bar grating = STRIP_BAR
+   — lihat system-prompt.ts ATURAN STANDAR) yang belum jadi kasus terpisah.
+4. **Sebagian** (id 3, 42-43) — venting, embrittlement, progressive dipping
+   sudah ada. LMAC belum (jarang, prioritas rendah).
+5. **Sebagian** (id 44-48) — 5 dari 8 baris matrix (bare spot, flaking,
+   blister/pinhole, lumps/runs, distorsi). Sudah tercakup di batch 1: coating
+   tebal/kusam (id2), white rust (id4). Retak/embrittlement tercakup id42.
+   Baris matrix sudah habis semua.
+6. **Sebagian** (id 49-51) — continuous galvanizing (A653), electrogalvanizing,
+   dan satu kasus sepenuhnya di luar domain. **Belum**: kasus konteks lemah
+   yang harus berlabel "informasi terbatas" (mis. aplikasi subsea/immersion di
+   luar cakupan ISO 9223 atmospheric) — sengaja tidak ditulis di batch 2 karena
+   belum ada anchor wording yang cukup pasti di system-prompt.ts untuk
+   dijadikan `must_include` tanpa menebak; tulis setelah ada hasil run nyata
+   untuk dikalibrasi.
+
+Sisa terbesar (~100 kasus) ada di kombinasi lengkap prioritas #2 dan #3 —
+setiap kategori material x setiap titik batas x metric/imperial belum semua
+punya kasus tunggal.
