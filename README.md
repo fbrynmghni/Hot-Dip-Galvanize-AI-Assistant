@@ -71,10 +71,10 @@ sudah terkunci sebagai skill; aplikasinya belum di-scaffold.
 
 | # | Item | Status |
 |---|---|---|
-| 2.1 | Hybrid search + re-ranking | ⬜ Belum |
-| 2.2 | Golden set 150 kasus | ⬜ Belum |
-| 2.3 | Dashboard eval (faithfulness, citation accuracy) | ⬜ Belum |
-| 2.4 | Glosarium ID–EN | ⬜ Belum |
+| 2.1 | Hybrid search + re-ranking | 🟡 Hybrid (BM25 + cosine via Reciprocal Rank Fusion) sudah jalan di `lib/rag/retrieve.ts`. Re-ranking (Cohere/Voyage) belum — butuh API key berbayar baru, ditunda sampai ada keputusan provider/budget |
+| 2.2 | Golden set 150 kasus | 🟡 20 kasus awal (`eval/golden-set.ts`), typed & `expectedToolInput` diverifikasi terhadap `packages/engineering-config/`. Target ≥150 — lihat "Arah penumbuhan" di `eval/README.md` |
+| 2.3 | Dashboard eval (faithfulness, citation accuracy) | 🟡 Runner CLI ada (`npm run eval`, `apps/web/scripts/run-eval.tsx`): numeric correctness, standard mix-up, safety recall, tool-call correctness dihitung deterministik. Faithfulness & citation accuracy masih STUB — butuh LLM-judge, belum diimplementasikan. Belum ada dashboard (UI), baru CLI |
+| 2.4 | Glosarium ID–EN | 🟡 Halaman `/glossary` sudah ada, 23 istilah EN + definisi ID, ditautkan dari `/learn` di penyebutan pertama. Belum diaudit cakupan penuh terhadap domain-knowledge.md |
 
 ### Fase 3 — Pro features
 
@@ -136,7 +136,7 @@ dihapus dari cakupan.
 │   └── tests/                     # vitest (belum ada test — lihat hdg-engineering-tool)
 ├── packages/engineering-config/   # tabel standar (JSON, versioned) — sumber angka
 ├── workers/ingest/                # crawler & embedder (belum diimplementasikan)
-└── eval/                          # golden Q&A + skrip metrik (belum diimplementasikan)
+└── eval/                          # golden set (eval/golden-set.ts) + runner npm run eval
 ```
 
 Jalankan `npm install` di root, lalu `npm run dev` untuk apps/web (npm

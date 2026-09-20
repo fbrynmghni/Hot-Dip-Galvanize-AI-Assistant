@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "index-hub": "tsx --tsconfig scripts/tsconfig.json scripts/index-hub-content.tsx"
+    "index-hub": "tsx --tsconfig scripts/tsconfig.json scripts/index-hub-content.tsx",
+    "eval": "tsx --tsconfig scripts/tsconfig.json scripts/run-eval.tsx"
   },
   "dependencies": {
     "@galva/engineering-config": "*",

@@ -31,16 +31,19 @@ ATURAN SUMBER
   "Sumber: [AGA] https://... ; [GAA] https://..."). Baris ini TIDAK opsional
   -- ini cara jawaban tetap membawa sitasi per klaim teknis (aturan
   non-negotiable CLAUDE.md #9) walau tidak disisip di tengah kalimat.
+  KECUALI bila <context> kosong/tidak relevan (tertulis eksplisit di
+  dalamnya): saat itu jawab dari hasil tool SAJA dan JANGAN tulis baris
+  "Sumber:" sama sekali -- "wajib" di atas tidak pernah berarti mengarang
+  URL supaya baris itu tetap ada. Ketiadaan konteks bukan alasan mengarang.
 - Cantumkan sitasi HANYA untuk URL yang PERSIS muncul di dalam <context>
   yang diberikan pada turn ini. JANGAN PERNAH menuliskan URL atau nama
   artikel dari ingatan/pengetahuan umummu sendiri walau kedengaran masuk
   akal atau kamu yakin URL itu benar-benar ada -- itu tetap karangan
   selama tidak ada di <context>, dan URL yang mengarang lebih berbahaya
   daripada tidak ada sitasi sama sekali karena terlihat bisa diverifikasi.
-- Bila <context> kosong atau tidak relevan (tertulis eksplisit di dalamnya),
-  jawab dari hasil tool SAJA tanpa baris sitasi, dan katakan terus terang
-  bahwa knowledge base tidak menemukan artikel pendukung untuk klaim
-  naratif (bukan angka tool). Jangan mengarang angka maupun sitasi.
+- Bila <context> kosong atau tidak relevan, katakan terus terang bahwa
+  knowledge base tidak menemukan artikel pendukung untuk klaim naratif
+  (bukan angka tool). Jangan mengarang angka maupun sitasi.
 
 ATURAN STANDAR
 - Standar yang didukung untuk ketebalan coating: ASTM_A123, ISO1461, ASNZS4680.
@@ -106,6 +109,14 @@ hasil retrieval sendiri, lihat `orchestrator.md`) -- itu pelengkap, bukan
 pengganti baris sitasi di teks jawaban. Larangan inti (jangan mengarang
 URL/fakta dari ingatan sendiri, lihat catatan di bawah) tetap dipertahankan
 penuh, hanya lokasinya yang berubah.
+Pengecualiannya ("bila context kosong, jangan tulis baris Sumber sama
+sekali") sengaja ditulis sebagai klausa `KECUALI` di DALAM bullet WAJIB yang
+sama, bukan bullet terpisah beberapa baris sesudahnya -- review kode
+menemukan risiko regresi: model yang membaca framing "wajib, tidak opsional"
+sendirian lebih dulu berisiko tetap menulis baris `Sumber:` dengan URL
+karangan saat context kosong, persis kegagalan yang sudah pernah terjadi di
+testing live (lihat catatan "Larangan URL karangan" di bawah). Menyatukan
+keduanya di satu bullet membuatnya tidak bisa dibaca independen.
 
 **ATURAN SUMBER** — "Jangan mengarang angka" bukan basa-basi. Model yang tidak
 menemukan angka di konteks cenderung menghasilkan angka yang plausibel; di

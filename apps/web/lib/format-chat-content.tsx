@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+// eval/'s scripts/run-eval.tsx punya salinan pola-pola ini sendiri
+// (MARKDOWN_LEAK_PATTERNS) untuk mendeteksi regresi FORMAT JAWABAN di
+// jawaban chat sungguhan -- kalau menambah/mengubah pola di sini, cek juga
+// file itu supaya cakupan deteksinya tidak diam-diam ketinggalan.
 const BOLD_PATTERN = /(\*\*[^*\n]+\*\*)/g;
 const HEADING_PREFIX = /^#{1,6}\s+/;
 const BULLET_PREFIX = /^[*\-•]\s+/;

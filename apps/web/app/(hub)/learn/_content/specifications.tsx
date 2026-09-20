@@ -14,8 +14,21 @@ function fmtRange(r: { min: number; min_incl: boolean; max: number | null; max_i
 }
 
 function astmRow(result: ReturnType<typeof compareStandards>) {
-  const req = (result.astmA123 as { requirement?: { coatingGrade?: number; averageMinUm?: number } }).requirement;
-  return { grade: String(req?.coatingGrade), avgMin: String(req?.averageMinUm) };
+  const astmResult = result.astmA123 as {
+    verdict?: string;
+    requirement?: { coatingGrade?: number; averageMinUm?: number };
+  };
+  // Table 1 ASTM A123 punya sel kosong untuk sebagian kombinasi kategori/rentang
+  // (mis. REINFORCING_BAR di rentang tipis) -- checkAstmA123() lalu menandai
+  // verdict: "NOT_DEFINED" tanpa `requirement` sama sekali. Cek `verdict`
+  // dulu (sama seperti ThicknessResultView di app/tools/result-view.tsx),
+  // bukan `!requirement` -- CLAUDE.md aturan #7: sel kosong wajib tampil
+  // sebagai NOT_DEFINED, bukan "undefined" hasil String(undefined) yang
+  // terlihat seperti angka gagal fetch.
+  if (astmResult.verdict === "NOT_DEFINED" || !astmResult.requirement) {
+    return { grade: "NOT_DEFINED", avgMin: "NOT_DEFINED" };
+  }
+  return { grade: String(astmResult.requirement.coatingGrade), avgMin: String(astmResult.requirement.averageMinUm) };
 }
 
 function RangeTable({
