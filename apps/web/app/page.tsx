@@ -38,12 +38,14 @@ export default function Home() {
             className="max-w-2xl text-4xl font-semibold uppercase leading-tight tracking-tight text-steel-100 sm:text-5xl"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Dari baja dingin ke <span className="temper-text">seng cair panas</span>, dijawab dengan sitasi.
+            Hot Dip Galvanizing <span className="temper-text">AI Assistant</span>
           </h1>
+          <p className="mt-3 text-sm uppercase tracking-wide text-steel-400">
+            Source: AGA dan GAA
+          </p>
           <p className="mt-6 max-w-xl text-base text-steel-300">
             Knowledge hub dan AI assistant untuk hot dip galvanizing. Chat,
-            kalkulator, dan knowledge hub sudah bisa dicoba. Sumber utama: AGA
-            dan GAA.
+            kalkulator, dan knowledge hub sudah bisa dicoba.
           </p>
         </div>
       </section>

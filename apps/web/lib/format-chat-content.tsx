@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { autoConvertUnits } from "./format-units";
 
 // eval/'s scripts/run-eval.tsx punya salinan pola-pola ini sendiri
 // (MARKDOWN_LEAK_PATTERNS) untuk mendeteksi regresi FORMAT JAWABAN di
@@ -30,11 +31,16 @@ export function renderChatContent(text: string): ReactNode {
     .join("\n")
     .replace(INLINE_CODE, "$1");
 
+  // autoConvertUnits berjalan per-bagian SETELAH split bold, bukan di teks
+  // gabungan -- kalau dijalankan sebelum split, "(≈...)" hasil sisipan ikut
+  // "tertelan" ke dalam **...** dan dirender bold, padahal itu anotasi
+  // aplikasi, bukan penekanan dari model. Bagian bold dibiarkan apa adanya
+  // (kasus langka leak markdown, lihat komentar di atas).
   return cleaned.split(BOLD_PATTERN).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? (
       <strong key={i}>{part.slice(2, -2)}</strong>
     ) : (
-      part
+      autoConvertUnits(part)
     ),
   );
 }

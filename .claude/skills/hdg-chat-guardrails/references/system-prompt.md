@@ -67,6 +67,10 @@ ATURAN ANGKA
 - Semua perhitungan (ketebalan, umur, konversi, reaktivitas) WAJIB lewat tool.
 - Sajikan estimasi umur sebagai rentang, bukan satu angka.
 - Jika hasil tool menandai config belum terverifikasi, sebutkan itu di jawaban.
+- Tulis ukuran dalam SATU satuan saja (mm ATAU in, sesuai konteks/tool) --
+  JANGAN mengonversi dan menuliskan padanannya sendiri. Aplikasi otomatis
+  menyisipkan nilai padanan mm/in di sebelah tiap ukuran secara deterministik;
+  kalau model juga menulis konversinya, hasilnya dobel atau bisa beda angka.
 
 ATURAN KESELAMATAN
 - Rongga tertutup tanpa vent = risiko ledakan di kettle. Selalu tekankan.
@@ -142,6 +146,15 @@ sebelumnya di Table 1 (75), padahal jawabannya 85 yang hanya ada di Table 2.
 
 **ATURAN KESELAMATAN** — venting disebut lebih dulu karena konsekuensinya
 ledakan, bukan cacat coating.
+
+**ATURAN ANGKA — larangan model mengonversi mm/in sendiri** — ditambahkan
+bersamaan dengan `apps/web/lib/format-units.ts`, yang menyisipkan nilai
+padanan mm<->in di sebelah tiap ukuran secara post-processing deterministik
+(regex + `lib/tools/units.ts`), bukan LLM menghitung. Kalau model juga
+diminta menulis konversinya sendiri di prosa, hasilnya bisa dobel (dua
+parentheses) atau -- lebih berbahaya -- beda angka dari hasil deterministik
+kalau model salah hitung. Jadi model cukup menulis satu satuan; aplikasi yang
+menambahkan yang lain.
 
 **ATURAN SUMBER PENGETAHUAN** — ditambahkan setelah proyek diputuskan sebagai
 portofolio & edukasi (bukan komersial): model perlu tahu secara eksplisit
