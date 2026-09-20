@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatErrorDetail } from "@/lib/format-error-detail";
 import { renderChatContent } from "@/lib/format-chat-content";
 
@@ -29,11 +29,24 @@ const STANDARD_LABELS: Record<Exclude<SelectedStandard, "">, string> = {
   ASNZS4680: "AS/NZS 4680",
 };
 
+const TEXTAREA_MAX_HEIGHT_PX = 200;
+
 export default function ChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [selectedStandard, setSelectedStandard] = useState<SelectedStandard>("");
   const [loading, setLoading] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Textarea tumbuh ke bawah mengikuti isi (bukan scroll horizontal seperti
+  // <input> satu baris) -- di-cap TEXTAREA_MAX_HEIGHT_PX lalu scroll vertikal
+  // supaya input yang sangat panjang tidak mendorong tombol Kirim keluar layar.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_HEIGHT_PX)}px`;
+  }, [input]);
 
   async function send() {
     const text = input.trim();
@@ -135,7 +148,13 @@ export default function ChatPage() {
               <span className="text-kettle-red-bright">{m.error}</span>
             ) : (
               <>
-                {m.role === "assistant" ? <AssistantContent content={m.content} /> : m.content}
+                {m.role === "assistant" ? (
+                  <div className="text-justify">
+                    <AssistantContent content={m.content} />
+                  </div>
+                ) : (
+                  m.content
+                )}
                 {m.confidence && m.confidence !== "ok" && (
                   <div className="mt-2 text-xs text-hazard-yellow">
                     {m.confidence === "no_context"
@@ -168,11 +187,13 @@ export default function ChatPage() {
         {loading && <p className="text-sm text-steel-300">Memproses…</p>}
       </div>
 
-      <div className="flex gap-2">
-        <input
-          className="flex-1 rounded-md border border-panel-border bg-panel px-3 py-2 text-sm text-steel-100 placeholder:text-steel-400"
+      <div className="flex items-end gap-2">
+        <textarea
+          ref={textareaRef}
+          className="flex-1 resize-none overflow-y-auto rounded-md border border-panel-border bg-panel px-3 py-2 text-sm text-steel-100 placeholder:text-steel-400"
+          rows={1}
           value={input}
-          placeholder="Tulis pertanyaan…"
+          placeholder="Tulis pertanyaan… (Shift+Enter untuk baris baru)"
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
