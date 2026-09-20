@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatErrorDetail } from "@/lib/format-error-detail";
 import { renderChatContent } from "@/lib/format-chat-content";
 
@@ -135,7 +135,7 @@ export default function ChatPage() {
               <span className="text-kettle-red-bright">{m.error}</span>
             ) : (
               <>
-                {renderChatContent(m.content)}
+                {m.role === "assistant" ? <AssistantContent content={m.content} /> : m.content}
                 {m.confidence && m.confidence !== "ok" && (
                   <div className="mt-2 text-xs text-hazard-yellow">
                     {m.confidence === "no_context"
@@ -197,4 +197,9 @@ export default function ChatPage() {
       )}
     </main>
   );
+}
+
+function AssistantContent({ content }: { content: string }) {
+  const rendered = useMemo(() => renderChatContent(content), [content]);
+  return <>{rendered}</>;
 }

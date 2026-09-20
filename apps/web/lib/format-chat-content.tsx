@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const BOLD_PATTERN = /(\*\*[^*]+\*\*)/g;
+const BOLD_PATTERN = /(\*\*[^*\n]+\*\*)/g;
 const HEADING_PREFIX = /^#{1,6}\s+/;
 const BULLET_PREFIX = /^[*\-•]\s+/;
 const CODE_FENCE_LINE = /^```.*$/;
