@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatErrorDetail } from "@/lib/format-error-detail";
+import { renderChatContent } from "@/lib/format-chat-content";
 
 type Role = "user" | "assistant";
 type SelectedStandard = "ASTM_A123" | "ISO1461" | "ASNZS4680" | "";
@@ -134,7 +135,7 @@ export default function ChatPage() {
               <span className="text-kettle-red-bright">{m.error}</span>
             ) : (
               <>
-                {m.content}
+                {renderChatContent(m.content)}
                 {m.confidence && m.confidence !== "ok" && (
                   <div className="mt-2 text-xs text-hazard-yellow">
                     {m.confidence === "no_context"
