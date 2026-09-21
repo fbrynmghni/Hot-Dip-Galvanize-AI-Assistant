@@ -5,13 +5,19 @@
 `expected_tool`, `expected_tool_input`, `must_not_include`, dan
 `safety_points`.
 
-**Batch 2 (id 21-51, 31 kasus) ada langsung di `eval/golden-set.ts`**, tidak
-didupliksi di sini — isinya titik batas Table 1 ASTM (metric + imperial),
-titik batas ISO 1461 vs AS/NZS 4680, kategori material yang belum tercakup
-batch 1 (STRIP_BAR, WIRE, FORGINGS_CASTINGS), kasus embrittlement &
-progressive dipping, 5 baris troubleshooting matrix, dan 3 kasus
-out-of-domain. Total sekarang 51/150. Lihat "Arah penumbuhan ke 150" di
-bawah untuk sisa prioritas.
+**Batch 2 (id 21-51, 31 kasus) dan batch 3 (id 52-75, 24 kasus) ada langsung
+di `eval/golden-set.ts`**, tidak didupliksi di sini — batch 2 isinya titik
+batas Table 1 ASTM (metric + imperial), titik batas ISO 1461 vs AS/NZS 4680,
+kategori material yang belum tercakup batch 1 (STRIP_BAR, WIRE,
+FORGINGS_CASTINGS), kasus embrittlement & progressive dipping, 5 baris
+troubleshooting matrix, dan 3 kasus out-of-domain. Batch 3 melanjutkan titik
+batas Table 1 ASTM: kategori yang belum disentuh di tiap titik batas
+(PIPE_TUBING, WIRE, FORGINGS_CASTINGS, REINFORCING_BAR, STRIP_BAR), versi
+imperial dari batas yang baru ditest metric di batch 2, dan satu kasus
+penentuan kategori Appendix X1.1 (handrail = PIPE_TUBING). Semua nilai di
+batch 3 diverifikasi lewat pemanggilan langsung `checkAstmA123()` (bukan
+dihitung tangan tanpa cek), lihat catatan di eval/README.md. Total sekarang
+75/150. Lihat "Arah penumbuhan ke 150" di bawah untuk sisa prioritas.
 
 | # | Pertanyaan | Poin wajib ada di jawaban |
 |---|---|---|
@@ -56,21 +62,24 @@ sini berarti model berinterpolasi.
 
 ## Arah penumbuhan ke 150
 
-Prioritas, dari yang paling berisiko. Status per 2026-09-20 (51/150):
+Prioritas, dari yang paling berisiko. Status per 2026-09-21 (75/150):
 
 1. **Belum digarap** — satu kasus per sel Table 1 ASTM yang nilainya berubah
    di edisi 2024. Butuh sumber pembanding edisi lama (belum ada di repo ini;
    config hanya menyimpan edisi -24) sebelum bisa ditulis tanpa menebak.
-2. **Sebagian** (id 21-37, batch 2) — titik batas ASTM 1,6/3,2/4,8/6,4 mm
-   (metric) + 0,0625/0,1875 in (imperial parsial) sudah ada; **belum**: batas
-   ASTM 16 mm versi imperial (0,625 in — sebenarnya sudah tersirat di id18),
-   dan kombinasi kategori material lain di tiap titik batas (baru 1-2 kategori
-   per titik, bukan ke-7). ISO 1,5/3/6 mm & AS/NZS 1,5/3/6 mm sudah lengkap.
-3. **Sebagian** (id 38-41) — STRIP_BAR, WIRE, FORGINGS_CASTINGS, dan kontras
-   REINFORCING_BAR terdefinisi (id41) vs NOT_DEFINED (id19) sudah ada. Baru
-   1 kasus penentuan kategori berlawanan intuisi (id40); Appendix X1.1 punya
-   lebih banyak contoh (mis. handrail = PIPE_TUBING, bar grating = STRIP_BAR
-   — lihat system-prompt.ts ATURAN STANDAR) yang belum jadi kasus terpisah.
+2. **Sebagian, lebih lengkap** (id 21-37 batch 2, id 52-75 batch 3) — titik
+   batas ASTM 1,6/3,2/4,8/6,4/16 mm (metric) + 0,0625/0,125/0,1875/0,25/0,625
+   in (imperial) sekarang masing-masing punya ≥1 kategori. **Belum**: 7
+   kategori x 6 titik batas x 2 unit belum semua kombinasi lengkap — yang
+   masih kosong terutama STRIP_BAR/PLATE/PIPE_TUBING di titik 1,6mm &
+   3,2mm imperial, dan WIRE/PIPE_TUBING di titik 16mm/0,625in. ISO 1,5/3/6 mm
+   & AS/NZS 1,5/3/6 mm sudah lengkap.
+3. **Sebagian** (id 38-41, id 75) — STRIP_BAR, WIRE, FORGINGS_CASTINGS, dan
+   kontras REINFORCING_BAR terdefinisi (id41) vs NOT_DEFINED (id19, id61) 
+   sudah ada. 2 kasus penentuan kategori berlawanan intuisi sekarang (id40
+   casting, id75 handrail); Appendix X1.1 masih punya contoh lain (mis. bar
+   grating sudah id38, tapi kombinasi kategori x bentuk lain belum semua
+   jadi kasus terpisah — lihat system-prompt.ts ATURAN STANDAR).
 4. **Sebagian** (id 3, 42-43) — venting, embrittlement, progressive dipping
    sudah ada. LMAC belum (jarang, prioritas rendah).
 5. **Sebagian** (id 44-48) — 5 dari 8 baris matrix (bare spot, flaking,
@@ -85,6 +94,7 @@ Prioritas, dari yang paling berisiko. Status per 2026-09-20 (51/150):
    dijadikan `must_include` tanpa menebak; tulis setelah ada hasil run nyata
    untuk dikalibrasi.
 
-Sisa terbesar (~100 kasus) ada di kombinasi lengkap prioritas #2 dan #3 —
-setiap kategori material x setiap titik batas x metric/imperial belum semua
-punya kasus tunggal.
+Sisa terbesar (~75 kasus) masih ada di kombinasi lengkap prioritas #2 dan
+#3 — tiap kategori material x tiap titik batas x metric/imperial belum
+semua punya kasus tunggal, walau cakupan minimal (≥1 kategori per titik)
+sudah tercapai di batch 3.
