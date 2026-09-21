@@ -6,10 +6,10 @@ lengkap ada di skill `.claude/skills/hdg-answer-eval/` (`references/golden-set.m
 
 ## Isi
 
-- **`golden-set.ts`** -- 90 kasus (target skill: ≥ 150; batch 1 id 1-20,
-  batch 2 id 21-51, batch 3 id 52-75, batch 4 id 76-90 -- lihat header file &
-  `hdg-answer-eval/references/golden-set.md` "Arah penumbuhan ke 150" untuk
-  sisa prioritas), typed TS
+- **`golden-set.ts`** -- 104 kasus (target skill: ≥ 150; batch 1 id 1-20,
+  batch 2 id 21-51, batch 3 id 52-75, batch 4 id 76-90, batch 5 id 91-104 --
+  lihat header file & `hdg-answer-eval/references/golden-set.md` "Arah
+  penumbuhan ke 150" untuk sisa prioritas), typed TS
   (bukan YAML, supaya type-checked tanpa dependency parser baru). Setiap
   kasus: pertanyaan, `expectedTool`/`expectedToolInput` (bila berlaku),
   `mustInclude`/`mustNotInclude`, `requiresClarification`, `safetyPoints`.

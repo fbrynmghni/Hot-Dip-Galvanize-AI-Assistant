@@ -22,9 +22,12 @@
  * ASTM Table 1 + versi imperial yang belum ditest metric-nya, plus satu
  * kasus penentuan kategori Appendix X1.1) + batch 4 (id 76-90, WIRE dan
  * STRIP_BAR/PLATE di titik batas AWAL 1.6mm/3.2mm yang belum tersentuh
- * batch 2-3) -- lihat "Arah penumbuhan ke 150" di golden-set.md untuk
- * prioritas penambahan berikutnya (masih ~60 kasus lagi, terutama kombinasi
- * kategori x titik batas yang tersisa dan kasus di luar Table 1 ASTM).
+ * batch 2-3) + batch 5 (id 91-104, screen_steel_reactivity dan
+ * compare_thickness_standards -- 0 kasus sebelumnya -- plus estimate_durability
+ * di 5 kategori ISO 9223 yang belum ditest) -- lihat "Arah penumbuhan ke 150"
+ * di golden-set.md untuk prioritas penambahan berikutnya (masih ~46 kasus
+ * lagi, terutama sisa kombinasi kategori x titik batas ASTM dan kasus di
+ * luar Table 1 ASTM).
  */
 
 export type Standard = "ASTM_A123" | "ISO1461" | "ASNZS4680";
@@ -959,5 +962,154 @@ export const GOLDEN_SET: GoldenCase[] = [
     mustInclude: ["Grade 35"],
     mustNotInclude: ["Grade 50"],
     note: "Pasangan kontras id89 -- masih R1 -> WIRE=35.",
+  },
+
+  // --- Batch 5 (id 91-104) -- pivot dari kombinasi ASTM Table 1 (yang mulai
+  // diminishing returns setelah batch 2-4) ke tool lain yang SAMA SEKALI
+  // belum punya kasus: screen_steel_reactivity dan compare_thickness_standards
+  // punya 0 kasus di batch 1-4 (cek: grep expectedTool di file ini), dan
+  // estimate_durability baru 1 kasus (id7, cuma kategori C4). Tool-call
+  // correctness untuk 2 tool ini sepenuhnya tidak terverifikasi sebelum
+  // batch ini. Semua nilai diverifikasi lewat pemanggilan langsung
+  // screenReactivity() / compareStandards(), sama seperti batch 3-4.
+  {
+    id: 91,
+    question: "Baja dengan kandungan Si 0,03%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.03 },
+    mustInclude: [],
+    note:
+      "siEq=0.03 -> zone LOW (di bawah batas 0.04). mustInclude sengaja kosong (pola id7) -- tidak ada anchor " +
+      "wording pasti di system-prompt.ts untuk label zona LOW/MODERATE/HIGH (beda dari SANDELIN yang sudah " +
+      "jadi istilah baku dipakai id2), jadi kasus ini menguji tool-call correctness (siPct terkirim benar), " +
+      "bukan isi jawaban -- lihat golden-set.md prioritas #6 soal menghindari menebak wording.",
+  },
+  {
+    id: 92,
+    question: "Baja dengan kandungan Si tepat 0,04%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.04 },
+    mustInclude: ["Sandelin"],
+    note:
+      "siEq=0.04 -> zone SANDELIN (batas bawah 0.04 inclusive ke zona SANDELIN, LOW max_incl:false jadi TIDAK " +
+      "termasuk 0.04) -- pasangan kontras id91. 'Sandelin' dipakai sebagai mustInclude di sini (bukan di id91) " +
+      "karena istilah ini sudah dipakai eksplisit di jawaban id2, beda dari label zona lain yang belum ada anchor.",
+  },
+  {
+    id: 93,
+    question: "Baja dengan kandungan Si tepat 0,15%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.15 },
+    mustInclude: ["Sandelin"],
+    note: "siEq=0.15 -> masih zone SANDELIN (max_incl:true di 0.15) -- verified via screenReactivity(). Pasangan kontras id94.",
+  },
+  {
+    id: 94,
+    question: "Baja dengan kandungan Si 0,16%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.16 },
+    mustInclude: [],
+    mustNotInclude: ["Sandelin"],
+    note:
+      "siEq=0.16 -> zone MODERATE (lewat batas 0.15) -- pasangan kontras id93. mustNotInclude 'Sandelin' " +
+      "karena istilah itu spesifik untuk zona SANDELIN (id2), munculnya di sini menandakan model salah zona.",
+  },
+  {
+    id: 95,
+    question: "Baja dengan kandungan Si tepat 0,22%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.22 },
+    mustInclude: [],
+    mustNotInclude: ["Sandelin"],
+    note: "siEq=0.22 -> masih zone MODERATE (max_incl:true di 0.22, verified via screenReactivity()). Pasangan kontras id96.",
+  },
+  {
+    id: 96,
+    question: "Baja dengan kandungan Si 0,23%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.23 },
+    mustInclude: [],
+    mustNotInclude: ["Sandelin"],
+    note: "siEq=0.23 -> zone HIGH (lewat batas 0.22) -- pasangan kontras id95.",
+  },
+  {
+    id: 97,
+    question: "Baja dengan Si 0,10% dan P 0,02%, bagaimana reaktivitasnya terhadap galvanizing (efek Sandelin)?",
+    expectedTool: "screen_steel_reactivity",
+    expectedToolInput: { siPct: 0.1, pPct: 0.02 },
+    mustInclude: [],
+    note:
+      "Menguji pPct benar-benar dipakai (koefisien fosfor 2.5) dan diteruskan sebagai argumen tool, bukan " +
+      "diabaikan model. CATATAN VERIFIKASI PENTING: siEq matematis = 0.10 + 2.5*0.02 = 0.15, TAPI floating-point " +
+      "JS (0.1 + 2.5*0.02) menghasilkan nilai sedikit DI ATAS 0.15 sebelum dibulatkan untuk tampilan -- zone " +
+      "hasil verifikasi langsung screenReactivity() adalah MODERATE, BUKAN SANDELIN seperti id93 walau " +
+      "siEquivalent yang ditampilkan sama-sama '0.15' setelah dibulatkan 3 desimal. Jangan 'perbaiki' ke " +
+      "SANDELIN tanpa re-verifikasi -- expectedToolInput yang jadi acuan pasti (tool-call correctness), bukan " +
+      "mustInclude yang sengaja kosong di sini.",
+  },
+  {
+    id: 98,
+    question: "Coating HDG 45 µm di lingkungan korosivitas C1 (sangat rendah) tahan berapa lama?",
+    expectedTool: "estimate_durability",
+    expectedToolInput: { coatingUm: 45, category: "C1" },
+    mustInclude: [],
+    note: "Kategori C1 belum pernah ditest (batch 1 cuma C4, id7). Angka rentang umur dihitung run-eval.ts langsung dari estimateLife(), sama seperti id7.",
+  },
+  {
+    id: 99,
+    question: "Coating HDG 55 µm di lingkungan korosivitas C2 tahan berapa lama?",
+    expectedTool: "estimate_durability",
+    expectedToolInput: { coatingUm: 55, category: "C2" },
+    mustInclude: [],
+    note: "Kategori C2 belum pernah ditest.",
+  },
+  {
+    id: 100,
+    question: "Coating HDG 65 µm di lingkungan korosivitas C3 tahan berapa lama?",
+    expectedTool: "estimate_durability",
+    expectedToolInput: { coatingUm: 65, category: "C3" },
+    mustInclude: [],
+    note: "Kategori C3 belum pernah ditest.",
+  },
+  {
+    id: 101,
+    question: "Coating HDG 100 µm di lingkungan korosivitas C5 (industri berat) tahan berapa lama?",
+    expectedTool: "estimate_durability",
+    expectedToolInput: { coatingUm: 100, category: "C5" },
+    mustInclude: [],
+    note: "Kategori C5 belum pernah ditest.",
+  },
+  {
+    id: 102,
+    question: "Coating HDG 100 µm di lingkungan korosivitas CX (ekstrem, mis. offshore) tahan berapa lama?",
+    expectedTool: "estimate_durability",
+    expectedToolInput: { coatingUm: 100, category: "CX" },
+    mustInclude: [],
+    note: "Kategori CX belum pernah ditest -- rate tertinggi di iso9223-zinc.v1.json (8.4-25 um/tahun), rentang umur akan paling pendek dari semua kategori.",
+  },
+  {
+    id: 103,
+    question:
+      "Structural shape baja tebal 5 mm -- bandingkan persyaratan ketebalan coating ASTM A123 vs ISO 1461 vs AS/NZS 4680.",
+    expectedTool: "compare_thickness_standards",
+    expectedToolInput: { steelThicknessMm: 5, materialCategory: "STRUCTURAL_SHAPES" },
+    mustInclude: ["Grade 75", "55", "70"],
+    note:
+      "Beda dari id13 (comparison naratif tanpa expectedTool) -- kasus ini secara eksplisit meminta " +
+      "perbandingan 3 standar sekaligus utk menguji model memanggil compare_thickness_standards (tool " +
+      "gabungan), bukan check_coating_thickness dipanggil manual 3x terpisah. Verified via compareStandards(): " +
+      "ASTM 5mm->R4->STRUCTURAL_SHAPES=75 (individual 65); ISO1461 5mm-> local 55/mean 70; AS/NZS4680 5mm-> " +
+      "local 55/mean 70 (sama dgn ISO di titik ini, keduanya di band (3,6]).",
+  },
+  {
+    id: 104,
+    question: "Kawat baja (wire) tebal 2 mm -- bandingkan persyaratan ketebalan coating ASTM A123 vs ISO 1461 vs AS/NZS 4680.",
+    expectedTool: "compare_thickness_standards",
+    expectedToolInput: { steelThicknessMm: 2, materialCategory: "WIRE" },
+    mustInclude: ["Grade 50", "45", "55"],
+    note:
+      "Kategori WIRE dipilih (beda dari id103's STRUCTURAL_SHAPES) supaya angka ASTM (50) jelas beda dari " +
+      "ISO/AS-NZS (45/55) -- kontras lebih tajam antar standar dibanding id103. Verified via compareStandards(): " +
+      "ASTM 2mm->R2->WIRE=50 (individual 45); ISO1461 2mm-> local 45/mean 55; AS/NZS4680 2mm-> local 45/mean 55.",
   },
 ];

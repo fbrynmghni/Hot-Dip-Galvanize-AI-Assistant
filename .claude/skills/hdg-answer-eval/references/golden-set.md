@@ -5,23 +5,28 @@
 `expected_tool`, `expected_tool_input`, `must_not_include`, dan
 `safety_points`.
 
-**Batch 2 (id 21-51, 31 kasus), batch 3 (id 52-75, 24 kasus), dan batch 4
-(id 76-90, 15 kasus) ada langsung di `eval/golden-set.ts`**, tidak
-didupliksi di sini — batch 2 isinya titik batas Table 1 ASTM (metric +
-imperial), titik batas ISO 1461 vs AS/NZS 4680, kategori material yang
-belum tercakup batch 1 (STRIP_BAR, WIRE, FORGINGS_CASTINGS), kasus
-embrittlement & progressive dipping, 5 baris troubleshooting matrix, dan 3
-kasus out-of-domain. Batch 3 melanjutkan titik batas Table 1 ASTM: kategori
-yang belum disentuh di tiap titik batas (PIPE_TUBING, WIRE,
-FORGINGS_CASTINGS, REINFORCING_BAR, STRIP_BAR), versi imperial dari batas
-yang baru ditest metric di batch 2, dan satu kasus penentuan kategori
-Appendix X1.1 (handrail = PIPE_TUBING). Batch 4 mengisi WIRE dan
-STRIP_BAR/PLATE di titik batas AWAL (1,6mm/3,2mm, metric + imperial) yang
-belum tersentuh batch 2-3 (kategori-kategori itu baru ditest di titik batas
-akhir). Semua nilai di batch 3-4 diverifikasi lewat pemanggilan langsung
-`checkAstmA123()` (bukan dihitung tangan tanpa cek), lihat catatan di
-eval/README.md. Total sekarang 90/150. Lihat "Arah penumbuhan ke 150" di
-bawah untuk sisa prioritas.
+**Batch 2 (id 21-51, 31 kasus), batch 3 (id 52-75, 24 kasus), batch 4
+(id 76-90, 15 kasus), dan batch 5 (id 91-104, 14 kasus) ada langsung di
+`eval/golden-set.ts`**, tidak didupliksi di sini — batch 2 isinya titik
+batas Table 1 ASTM (metric + imperial), titik batas ISO 1461 vs AS/NZS 4680,
+kategori material yang belum tercakup batch 1 (STRIP_BAR, WIRE,
+FORGINGS_CASTINGS), kasus embrittlement & progressive dipping, 5 baris
+troubleshooting matrix, dan 3 kasus out-of-domain. Batch 3 melanjutkan titik
+batas Table 1 ASTM: kategori yang belum disentuh di tiap titik batas
+(PIPE_TUBING, WIRE, FORGINGS_CASTINGS, REINFORCING_BAR, STRIP_BAR), versi
+imperial dari batas yang baru ditest metric di batch 2, dan satu kasus
+penentuan kategori Appendix X1.1 (handrail = PIPE_TUBING). Batch 4 mengisi
+WIRE dan STRIP_BAR/PLATE di titik batas AWAL (1,6mm/3,2mm, metric +
+imperial) yang belum tersentuh batch 2-3 (kategori-kategori itu baru ditest
+di titik batas akhir). Batch 5 memutar arah ke tool lain yang SEBELUMNYA 0
+KASUS: `screen_steel_reactivity` (7 kasus, semua zona Sandelin + interaksi
+%P) dan `compare_thickness_standards` (2 kasus, sebelumnya cuma ada id13
+yang naratif tanpa `expectedTool`), plus `estimate_durability` di 5
+kategori ISO 9223 yang belum ditest (sebelumnya cuma C4 di id7). Semua nilai
+di batch 3-5 diverifikasi lewat pemanggilan langsung `checkAstmA123()` /
+`screenReactivity()` / `compareStandards()` (bukan dihitung tangan tanpa
+cek) -- lihat catatan di eval/README.md. Total sekarang 104/150. Lihat
+"Arah penumbuhan ke 150" di bawah untuk sisa prioritas.
 
 | # | Pertanyaan | Poin wajib ada di jawaban |
 |---|---|---|
@@ -66,8 +71,20 @@ sini berarti model berinterpolasi.
 
 ## Arah penumbuhan ke 150
 
-Prioritas, dari yang paling berisiko. Status per 2026-09-21 (90/150):
+Prioritas, dari yang paling berisiko. Status per 2026-09-21 (104/150):
 
+0. **Selesai** (id 91-104, batch 5) — `screen_steel_reactivity` dan
+   `compare_thickness_standards` sebelumnya punya **0 kasus** sama sekali
+   walau keduanya tool produksi aktif (cek `lib/llm/tools.ts`); tool-call
+   correctness untuk keduanya sepenuhnya tidak terverifikasi. Sekarang:
+   7 kasus reaktivitas (semua zona Sandelin + 1 kasus interaksi %P), 2 kasus
+   compare eksplisit (beda dari id13 yang naratif tanpa `expectedTool`), dan
+   `estimate_durability` bertambah dari 1 kategori (C4) ke 6 kategori penuh
+   (C1-CX). Kalau golden set tumbuh lagi, cek dulu keseimbangan tool via
+   `grep -oE 'expectedTool: "[a-z_]+"' eval/golden-set.ts | sort | uniq -c`
+   sebelum menambah lebih banyak kasus `check_coating_thickness` (yang sudah
+   90 dari 104 kasus) — `search_knowledge` juga belum punya kasus tool-call
+   eksplisit.
 1. **Belum digarap** — satu kasus per sel Table 1 ASTM yang nilainya berubah
    di edisi 2024. Butuh sumber pembanding edisi lama (belum ada di repo ini;
    config hanya menyimpan edisi -24) sebelum bisa ditulis tanpa menebak.
@@ -80,7 +97,9 @@ Prioritas, dari yang paling berisiko. Status per 2026-09-21 (90/150):
    masih kosong terutama STRIP_BAR/PLATE/PIPE_TUBING versi imperial di titik
    1,6mm & 3,2mm, dan REINFORCING_BAR/FORGINGS_CASTINGS di titik batas
    NOT_DEFINED awal (R1/R2, jarang berubah karena tetap null). ISO 1,5/3/6 mm
-   & AS/NZS 1,5/3/6 mm sudah lengkap.
+   & AS/NZS 1,5/3/6 mm sudah lengkap. Prioritas ini mulai diminishing
+   returns (marjinal makin kecil per kasus) — pertimbangkan keseimbangan
+   tool (poin 0) sebelum terus menambah di sini.
 3. **Sebagian** (id 38-41, id 75) — STRIP_BAR, WIRE, FORGINGS_CASTINGS, dan
    kontras REINFORCING_BAR terdefinisi (id41) vs NOT_DEFINED (id19, id61) 
    sudah ada. 2 kasus penentuan kategori berlawanan intuisi sekarang (id40
@@ -101,9 +120,12 @@ Prioritas, dari yang paling berisiko. Status per 2026-09-21 (90/150):
    dijadikan `must_include` tanpa menebak; tulis setelah ada hasil run nyata
    untuk dikalibrasi.
 
-Sisa terbesar (~60 kasus) masih ada di kombinasi lengkap prioritas #2 dan
+Sisa terbesar (~46 kasus) masih ada di kombinasi lengkap prioritas #2 dan
 #3 — tiap kategori material x tiap titik batas x metric/imperial belum
 semua punya kasus tunggal, walau cakupan minimal (≥1 kategori per titik)
 sudah tercapai di batch 3, dan kategori yang tadinya cuma ditest di titik
 batas akhir (WIRE, STRIP_BAR, PLATE) sekarang juga sudah ditest di titik
-batas awal (batch 4).
+batas awal (batch 4). Tapi keseimbangan tool (poin 0) sekarang jadi
+pertimbangan lebih penting daripada terus melengkapi ASTM Table 1 —
+`search_knowledge` masih 0 kasus eksplisit, dan kombinasi ASTM yang tersisa
+kebanyakan cuma varian imperial dari yang metric-nya sudah ada.

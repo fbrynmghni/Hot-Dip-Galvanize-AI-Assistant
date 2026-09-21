@@ -90,7 +90,7 @@ scraping lewat robots.txt), dan vector store masih berupa file JSON lokal,
 belum Postgres/pgvector.
 
 **Fase 2 — Kualitas.** Hybrid search (BM25 + cosine, Reciprocal Rank Fusion)
-sudah berjalan. Golden set berisi 90 dari target 150 kasus (lihat
+sudah berjalan. Golden set berisi 104 dari target 150 kasus (lihat
 `eval/README.md` dan `.claude/skills/hdg-answer-eval/references/golden-set.md`
 "Arah penumbuhan ke 150" untuk sisa prioritas), dengan eval runner
 (`npm run eval`) yang mengukur numeric correctness, standard mix-up, safety
