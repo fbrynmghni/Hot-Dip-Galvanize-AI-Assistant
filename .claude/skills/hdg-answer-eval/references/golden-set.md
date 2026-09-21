@@ -5,19 +5,23 @@
 `expected_tool`, `expected_tool_input`, `must_not_include`, dan
 `safety_points`.
 
-**Batch 2 (id 21-51, 31 kasus) dan batch 3 (id 52-75, 24 kasus) ada langsung
-di `eval/golden-set.ts`**, tidak didupliksi di sini — batch 2 isinya titik
-batas Table 1 ASTM (metric + imperial), titik batas ISO 1461 vs AS/NZS 4680,
-kategori material yang belum tercakup batch 1 (STRIP_BAR, WIRE,
-FORGINGS_CASTINGS), kasus embrittlement & progressive dipping, 5 baris
-troubleshooting matrix, dan 3 kasus out-of-domain. Batch 3 melanjutkan titik
-batas Table 1 ASTM: kategori yang belum disentuh di tiap titik batas
-(PIPE_TUBING, WIRE, FORGINGS_CASTINGS, REINFORCING_BAR, STRIP_BAR), versi
-imperial dari batas yang baru ditest metric di batch 2, dan satu kasus
-penentuan kategori Appendix X1.1 (handrail = PIPE_TUBING). Semua nilai di
-batch 3 diverifikasi lewat pemanggilan langsung `checkAstmA123()` (bukan
-dihitung tangan tanpa cek), lihat catatan di eval/README.md. Total sekarang
-75/150. Lihat "Arah penumbuhan ke 150" di bawah untuk sisa prioritas.
+**Batch 2 (id 21-51, 31 kasus), batch 3 (id 52-75, 24 kasus), dan batch 4
+(id 76-90, 15 kasus) ada langsung di `eval/golden-set.ts`**, tidak
+didupliksi di sini — batch 2 isinya titik batas Table 1 ASTM (metric +
+imperial), titik batas ISO 1461 vs AS/NZS 4680, kategori material yang
+belum tercakup batch 1 (STRIP_BAR, WIRE, FORGINGS_CASTINGS), kasus
+embrittlement & progressive dipping, 5 baris troubleshooting matrix, dan 3
+kasus out-of-domain. Batch 3 melanjutkan titik batas Table 1 ASTM: kategori
+yang belum disentuh di tiap titik batas (PIPE_TUBING, WIRE,
+FORGINGS_CASTINGS, REINFORCING_BAR, STRIP_BAR), versi imperial dari batas
+yang baru ditest metric di batch 2, dan satu kasus penentuan kategori
+Appendix X1.1 (handrail = PIPE_TUBING). Batch 4 mengisi WIRE dan
+STRIP_BAR/PLATE di titik batas AWAL (1,6mm/3,2mm, metric + imperial) yang
+belum tersentuh batch 2-3 (kategori-kategori itu baru ditest di titik batas
+akhir). Semua nilai di batch 3-4 diverifikasi lewat pemanggilan langsung
+`checkAstmA123()` (bukan dihitung tangan tanpa cek), lihat catatan di
+eval/README.md. Total sekarang 90/150. Lihat "Arah penumbuhan ke 150" di
+bawah untuk sisa prioritas.
 
 | # | Pertanyaan | Poin wajib ada di jawaban |
 |---|---|---|
@@ -62,17 +66,20 @@ sini berarti model berinterpolasi.
 
 ## Arah penumbuhan ke 150
 
-Prioritas, dari yang paling berisiko. Status per 2026-09-21 (75/150):
+Prioritas, dari yang paling berisiko. Status per 2026-09-21 (90/150):
 
 1. **Belum digarap** — satu kasus per sel Table 1 ASTM yang nilainya berubah
    di edisi 2024. Butuh sumber pembanding edisi lama (belum ada di repo ini;
    config hanya menyimpan edisi -24) sebelum bisa ditulis tanpa menebak.
-2. **Sebagian, lebih lengkap** (id 21-37 batch 2, id 52-75 batch 3) — titik
-   batas ASTM 1,6/3,2/4,8/6,4/16 mm (metric) + 0,0625/0,125/0,1875/0,25/0,625
-   in (imperial) sekarang masing-masing punya ≥1 kategori. **Belum**: 7
+2. **Sebagian, lebih lengkap** (id 21-37 batch 2, id 52-75 batch 3, id 76-90
+   batch 4) — titik batas ASTM 1,6/3,2/4,8/6,4/16 mm (metric) +
+   0,0625/0,125/0,1875/0,25/0,625 in (imperial) sekarang masing-masing punya
+   beberapa kategori, termasuk WIRE dan STRIP_BAR/PLATE di titik batas awal
+   (1,6mm/3,2mm) yang sebelumnya cuma STRUCTURAL_SHAPES. **Belum**: 7
    kategori x 6 titik batas x 2 unit belum semua kombinasi lengkap — yang
-   masih kosong terutama STRIP_BAR/PLATE/PIPE_TUBING di titik 1,6mm &
-   3,2mm imperial, dan WIRE/PIPE_TUBING di titik 16mm/0,625in. ISO 1,5/3/6 mm
+   masih kosong terutama STRIP_BAR/PLATE/PIPE_TUBING versi imperial di titik
+   1,6mm & 3,2mm, dan REINFORCING_BAR/FORGINGS_CASTINGS di titik batas
+   NOT_DEFINED awal (R1/R2, jarang berubah karena tetap null). ISO 1,5/3/6 mm
    & AS/NZS 1,5/3/6 mm sudah lengkap.
 3. **Sebagian** (id 38-41, id 75) — STRIP_BAR, WIRE, FORGINGS_CASTINGS, dan
    kontras REINFORCING_BAR terdefinisi (id41) vs NOT_DEFINED (id19, id61) 
@@ -94,7 +101,9 @@ Prioritas, dari yang paling berisiko. Status per 2026-09-21 (75/150):
    dijadikan `must_include` tanpa menebak; tulis setelah ada hasil run nyata
    untuk dikalibrasi.
 
-Sisa terbesar (~75 kasus) masih ada di kombinasi lengkap prioritas #2 dan
+Sisa terbesar (~60 kasus) masih ada di kombinasi lengkap prioritas #2 dan
 #3 — tiap kategori material x tiap titik batas x metric/imperial belum
 semua punya kasus tunggal, walau cakupan minimal (≥1 kategori per titik)
-sudah tercapai di batch 3.
+sudah tercapai di batch 3, dan kategori yang tadinya cuma ditest di titik
+batas akhir (WIRE, STRIP_BAR, PLATE) sekarang juga sudah ditest di titik
+batas awal (batch 4).

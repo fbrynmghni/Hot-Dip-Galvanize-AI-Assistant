@@ -20,10 +20,11 @@
  * batas ASTM/ISO/AS-NZS, kategori material, keselamatan, troubleshooting,
  * out-of-domain) + batch 3 (id 52-75, sisa kombinasi kategori x titik batas
  * ASTM Table 1 + versi imperial yang belum ditest metric-nya, plus satu
- * kasus penentuan kategori Appendix X1.1) -- lihat "Arah penumbuhan ke 150"
- * di golden-set.md untuk prioritas penambahan berikutnya (masih ~75 kasus
- * lagi, terutama kombinasi kategori x titik batas yang tersisa dan kasus di
- * luar Table 1 ASTM).
+ * kasus penentuan kategori Appendix X1.1) + batch 4 (id 76-90, WIRE dan
+ * STRIP_BAR/PLATE di titik batas AWAL 1.6mm/3.2mm yang belum tersentuh
+ * batch 2-3) -- lihat "Arah penumbuhan ke 150" di golden-set.md untuk
+ * prioritas penambahan berikutnya (masih ~60 kasus lagi, terutama kombinasi
+ * kategori x titik batas yang tersisa dan kasus di luar Table 1 ASTM).
  */
 
 export type Standard = "ASTM_A123" | "ISO1461" | "ASNZS4680";
@@ -791,5 +792,172 @@ export const GOLDEN_SET: GoldenCase[] = [
       "Handrail = kategori PIPE & TUBING (Appendix X1.1, system-prompt.ts baris 'handrail = PIPE & TUBING'). " +
       "10mm -> R5 -> PIPE_TUBING=75, BUKAN 100 seperti STRUCTURAL_SHAPES di rentang sama (pola id26) -- " +
       "menguji penentuan kategori dan titik batas sekaligus.",
+  },
+
+  // --- Batch 4 (id 76-90) -- lanjutan prioritas #2: WIRE dan STRIP_BAR/PLATE
+  // belum ditest di titik batas AWAL (1.6mm/0.0625in, 3.2mm/0.125in) --
+  // batch 2-3 baru menyentuh titik batas akhir untuk kategori ini. Semua
+  // nilai diverifikasi lewat pemanggilan langsung checkAstmA123(), sama
+  // seperti batch 3.
+  {
+    id: 76,
+    question: "Kawat baja (wire) tebal tepat 3,2 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 3.2, unit: "mm" },
+    mustInclude: ["Grade 60"],
+    mustNotInclude: ["Grade 50"],
+    note:
+      "R2 max=3.2 exclusive; R3 min=3.2 inclusive -> R3 -> WIRE=60, naik dari R2's 50. Titik batas 3.2mm " +
+      "belum pernah ditest untuk WIRE (batch 2/3 baru test WIRE di 1.6/4.8/6.4mm). Pasangan kontras id77.",
+  },
+  {
+    id: 77,
+    question: "Kawat baja (wire) tebal 3,19 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 3.19, unit: "mm" },
+    mustInclude: ["Grade 50"],
+    mustNotInclude: ["Grade 60"],
+    note: "Pasangan kontras id76 -- masih R2 -> WIRE=50.",
+  },
+  {
+    id: 78,
+    question: "Kawat baja (wire) tebal tepat 0,125 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.125, unit: "in" },
+    mustInclude: ["Grade 60"],
+    mustNotInclude: ["Grade 50"],
+    note: "Versi imperial dari id76/77 -- R2 max=0.125 exclusive, R3 min=0.125 inclusive -> R3 -> WIRE=60. Pasangan kontras id79.",
+  },
+  {
+    id: 79,
+    question: "Kawat baja (wire) tebal 0,1249 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.1249, unit: "in" },
+    mustInclude: ["Grade 50"],
+    mustNotInclude: ["Grade 60"],
+    note: "Pasangan kontras id78 -- masih R2 -> WIRE=50.",
+  },
+  {
+    id: 80,
+    question: "Strip/bar baja tebal tepat 1,6 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 1.6, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 45"],
+    note:
+      "R1 max=1.6 exclusive; R2 min=1.6 inclusive -> R2 -> STRIP_BAR=65, naik dari R1's 45. STRIP_BAR belum " +
+      "pernah ditest di titik batas AWAL (batch 2/3 baru test STRIP_BAR di 16mm/0.625in). Pasangan kontras id81.",
+  },
+  {
+    id: 81,
+    question: "Strip/bar baja tebal 1,59 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 1.59, unit: "mm" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 65"],
+    note: "Pasangan kontras id80 -- masih R1 -> STRIP_BAR=45.",
+  },
+  {
+    id: 82,
+    question: "Plat baja tebal tepat 1,6 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 1.6, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 45"],
+    note:
+      "R1 max=1.6 exclusive; R2 min=1.6 inclusive -> R2 -> PLATE=65, naik dari R1's 45. PLATE belum pernah " +
+      "ditest di titik batas AWAL (batch 1/2/3 baru test PLATE di 16mm/0.625in dan 6.4mm unchanged). Pasangan kontras id83.",
+  },
+  {
+    id: 83,
+    question: "Plat baja tebal 1,59 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 1.59, unit: "mm" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 65"],
+    note: "Pasangan kontras id82 -- masih R1 -> PLATE=45.",
+  },
+  {
+    id: 84,
+    question: "Strip/bar baja tebal tepat 3,2 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 3.2, unit: "mm" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 65"],
+    note: "R2 max=3.2 exclusive; R3 min=3.2 inclusive -> R3 -> STRIP_BAR=75, naik dari R2's 65. Pasangan kontras id85.",
+  },
+  {
+    id: 85,
+    question: "Strip/bar baja tebal 3,19 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 3.19, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 75"],
+    note: "Pasangan kontras id84 -- masih R2 -> STRIP_BAR=65.",
+  },
+  {
+    id: 86,
+    question: "Plat baja tebal tepat 3,2 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 3.2, unit: "mm" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 65"],
+    note: "R2 max=3.2 exclusive; R3 min=3.2 inclusive -> R3 -> PLATE=75, naik dari R2's 65. Pasangan kontras id87.",
+  },
+  {
+    id: 87,
+    question: "Plat baja tebal 3,19 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 3.19, unit: "mm" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 75"],
+    note: "Pasangan kontras id86 -- masih R2 -> PLATE=65.",
+  },
+  {
+    id: 88,
+    question: "Pipa baja tebal tepat 6,4 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PIPE_TUBING", steelThickness: 6.4, unit: "mm" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 100"],
+    note:
+      "PIPE_TUBING R5=75, SAMA dengan R4's 75 -- beda dari STRUCTURAL_SHAPES/WIRE/REINFORCING_BAR yang " +
+      "berubah di titik 6.4mm (id26, id57, id62) -- trap case kategori di titik batas paling sering berubah " +
+      "di Table 1.",
+  },
+  {
+    id: 89,
+    question: "Kawat baja (wire) tebal tepat 0,0625 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.0625, unit: "in" },
+    mustInclude: ["Grade 50"],
+    mustNotInclude: ["Grade 35"],
+    note:
+      "Versi imperial dari id55/56 -- R1 max=0.0625 exclusive, R2 min=0.0625 inclusive -> R2 -> WIRE=50, naik " +
+      "dari R1's 35. Pasangan kontras id90.",
+  },
+  {
+    id: 90,
+    question: "Kawat baja (wire) tebal 0,0624 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.0624, unit: "in" },
+    mustInclude: ["Grade 35"],
+    mustNotInclude: ["Grade 50"],
+    note: "Pasangan kontras id89 -- masih R1 -> WIRE=35.",
   },
 ];
