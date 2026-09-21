@@ -71,7 +71,7 @@ sini berarti model berinterpolasi.
 
 ## Arah penumbuhan ke 150
 
-Prioritas, dari yang paling berisiko. Status per 2026-09-21 (104/150):
+Prioritas, dari yang paling berisiko. Status per 2026-09-21 (123/150):
 
 0. **Selesai** (id 91-104, batch 5) — `screen_steel_reactivity` dan
    `compare_thickness_standards` sebelumnya punya **0 kasus** sama sekali
@@ -83,23 +83,29 @@ Prioritas, dari yang paling berisiko. Status per 2026-09-21 (104/150):
    (C1-CX). Kalau golden set tumbuh lagi, cek dulu keseimbangan tool via
    `grep -oE 'expectedTool: "[a-z_]+"' eval/golden-set.ts | sort | uniq -c`
    sebelum menambah lebih banyak kasus `check_coating_thickness` (yang sudah
-   90 dari 104 kasus) — `search_knowledge` juga belum punya kasus tool-call
-   eksplisit.
+   85 dari 123 kasus setelah batch 6, plus 2 compare_thickness_standards,
+   6 estimate_durability, 7 screen_steel_reactivity) — `search_knowledge`
+   juga masih 0 kasus tool-call eksplisit, lihat poin 6.
 1. **Belum digarap** — satu kasus per sel Table 1 ASTM yang nilainya berubah
    di edisi 2024. Butuh sumber pembanding edisi lama (belum ada di repo ini;
    config hanya menyimpan edisi -24) sebelum bisa ditulis tanpa menebak.
-2. **Sebagian, lebih lengkap** (id 21-37 batch 2, id 52-75 batch 3, id 76-90
-   batch 4) — titik batas ASTM 1,6/3,2/4,8/6,4/16 mm (metric) +
-   0,0625/0,125/0,1875/0,25/0,625 in (imperial) sekarang masing-masing punya
-   beberapa kategori, termasuk WIRE dan STRIP_BAR/PLATE di titik batas awal
-   (1,6mm/3,2mm) yang sebelumnya cuma STRUCTURAL_SHAPES. **Belum**: 7
-   kategori x 6 titik batas x 2 unit belum semua kombinasi lengkap — yang
-   masih kosong terutama STRIP_BAR/PLATE/PIPE_TUBING versi imperial di titik
-   1,6mm & 3,2mm, dan REINFORCING_BAR/FORGINGS_CASTINGS di titik batas
-   NOT_DEFINED awal (R1/R2, jarang berubah karena tetap null). ISO 1,5/3/6 mm
-   & AS/NZS 1,5/3/6 mm sudah lengkap. Prioritas ini mulai diminishing
-   returns (marjinal makin kecil per kasus) — pertimbangkan keseimbangan
-   tool (poin 0) sebelum terus menambah di sini.
+2. **Hampir tuntas untuk kombinasi bernilai tinggi** (id 21-37 batch 2, id
+   52-75 batch 3, id 76-90 batch 4, id 105-123 batch 6) — semua titik
+   TRANSISI (nilai grade berubah) di Table 1 sekarang punya kasus metric
+   ATAU imperial untuk minimal satu kategori yang benar-benar berubah di
+   titik itu, termasuk versi imperial STRIP_BAR/PLATE/PIPE_TUBING di titik
+   awal (0,0625in/0,125in) dan titik transisi WIRE/REINFORCING_BAR/
+   FORGINGS_CASTINGS yang sebelumnya cuma metric. **Sisa** (~10-15 kasus,
+   SEMUA diminishing-returns tinggi): versi imperial dari "unchanged trap"
+   yang metric-nya sudah dikonfirmasi (STRIP_BAR/PLATE/PIPE_TUBING di R3/R4
+   & R4/R5 — nilainya SAMA di kedua sisi rentang, jadi versi imperial cuma
+   mengulang kesimpulan yang sama tanpa menguji jalur kode baru), dan
+   REINFORCING_BAR/FORGINGS_CASTINGS di titik NOT_DEFINED awal (R1) yang
+   belum ditest imperial (tetap null, risiko regresi rendah). ISO 1,5/3/6mm
+   & AS/NZS 1,5/3/6mm sudah lengkap. **Jangan lanjutkan prioritas ini lagi
+   tanpa alasan spesifik** — nilai marjinalnya sudah sangat kecil; poin 0
+   (keseimbangan tool) dan search_knowledge (poin 6) jauh lebih bernilai
+   untuk sisa ~27 kasus menuju 150.
 3. **Sebagian** (id 38-41, id 75) — STRIP_BAR, WIRE, FORGINGS_CASTINGS, dan
    kontras REINFORCING_BAR terdefinisi (id41) vs NOT_DEFINED (id19, id61) 
    sudah ada. 2 kasus penentuan kategori berlawanan intuisi sekarang (id40
@@ -113,19 +119,25 @@ Prioritas, dari yang paling berisiko. Status per 2026-09-21 (104/150):
    tebal/kusam (id2), white rust (id4). Retak/embrittlement tercakup id42.
    Baris matrix sudah habis semua.
 6. **Sebagian** (id 49-51) — continuous galvanizing (A653), electrogalvanizing,
-   dan satu kasus sepenuhnya di luar domain. **Belum**: kasus konteks lemah
-   yang harus berlabel "informasi terbatas" (mis. aplikasi subsea/immersion di
-   luar cakupan ISO 9223 atmospheric) — sengaja tidak ditulis di batch 2 karena
-   belum ada anchor wording yang cukup pasti di system-prompt.ts untuk
-   dijadikan `must_include` tanpa menebak; tulis setelah ada hasil run nyata
-   untuk dikalibrasi.
+   dan satu kasus sepenuhnya di luar domain. **Belum, dan PALING BERNILAI
+   untuk sesi berikutnya**: (a) kasus konteks lemah yang harus berlabel
+   "informasi terbatas" (mis. aplikasi subsea/immersion di luar cakupan
+   ISO 9223 atmospheric), dan (b) `search_knowledge` (tool re-query RAG) —
+   satu-satunya tool produksi yang masih 0 kasus golden set sama sekali
+   (lihat poin 0). Keduanya SENGAJA belum ditulis untuk alasan yang sama:
+   tidak ada anchor wording pasti di system-prompt.ts (search_knowledge
+   dipanggil murni atas kebijakan model, bukan aturan eksplisit) dan
+   `mustInclude`/`expectedTool` yang ditulis tanpa kalibrasi = menebak,
+   melanggar CLAUDE.md aturan #11. **Prasyarat sebelum menulis kasus ini**:
+   jalankan `npm run eval` (atau minimal beberapa kasus lewat `--id=`)
+   sungguhan (biaya API OpenAI nyata — minta izin user dulu, lihat
+   preferensi konservatif soal spend eksternal) untuk melihat wording &
+   perilaku tool-call sebenarnya, baru tulis `mustInclude`/`expectedToolInput`
+   berdasarkan hasil itu, bukan tebakan.
 
-Sisa terbesar (~46 kasus) masih ada di kombinasi lengkap prioritas #2 dan
-#3 — tiap kategori material x tiap titik batas x metric/imperial belum
-semua punya kasus tunggal, walau cakupan minimal (≥1 kategori per titik)
-sudah tercapai di batch 3, dan kategori yang tadinya cuma ditest di titik
-batas akhir (WIRE, STRIP_BAR, PLATE) sekarang juga sudah ditest di titik
-batas awal (batch 4). Tapi keseimbangan tool (poin 0) sekarang jadi
-pertimbangan lebih penting daripada terus melengkapi ASTM Table 1 —
-`search_knowledge` masih 0 kasus eksplisit, dan kombinasi ASTM yang tersisa
-kebanyakan cuma varian imperial dari yang metric-nya sudah ada.
+Sisa terbesar (~15-20 kasus) untuk melengkapi kombinasi ASTM sekarang
+diminishing-returns tinggi (lihat poin 2) — jangan tambah lagi di sana
+tanpa alasan kuat. Prioritas #0 (keseimbangan tool) dan #6 (search_knowledge
++ konteks lemah) adalah jalur dengan nilai regresi tertinggi untuk sisa
+menuju 150, tapi #6 butuh run eval nyata dulu (lihat prasyarat di atas) —
+bukan sesuatu yang bisa ditulis tanpa kalibrasi seperti batch ASTM.

@@ -90,7 +90,7 @@ scraping lewat robots.txt), dan vector store masih berupa file JSON lokal,
 belum Postgres/pgvector.
 
 **Fase 2 — Kualitas.** Hybrid search (BM25 + cosine, Reciprocal Rank Fusion)
-sudah berjalan. Golden set berisi 104 dari target 150 kasus (lihat
+sudah berjalan. Golden set berisi 123 dari target 150 kasus (lihat
 `eval/README.md` dan `.claude/skills/hdg-answer-eval/references/golden-set.md`
 "Arah penumbuhan ke 150" untuk sisa prioritas), dengan eval runner
 (`npm run eval`) yang mengukur numeric correctness, standard mix-up, safety
@@ -98,7 +98,10 @@ recall, dan tool-call correctness secara deterministik. Faithfulness dan
 citation accuracy sekarang lewat LLM-judge (`npm run eval -- --no-judge`
 untuk melewatinya bila cuma perlu cek murah/cepat) -- skornya agregat per
 korpus, belum divalidasi terhadap review manual manusia. Re-ranking
-(Cohere/Voyage) ditunda sampai ada keputusan provider/budget.
+(Cohere/Voyage) dan dashboard eval **sengaja tidak dikerjakan** -- di luar
+scope proyek portofolio ini (biaya API tambahan & UI terpisah yang tidak
+sepadan untuk skala golden set saat ini); laporan eval cukup lewat CLI
+(`npm run eval`).
 
 **Fase 3 — Pro features.** Belum dimulai: vent hole advisor, defect photo
 triage, export laporan PDF, konteks Indonesia (SNI, harga lokal).

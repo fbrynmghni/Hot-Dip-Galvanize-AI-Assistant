@@ -24,10 +24,14 @@
  * STRIP_BAR/PLATE di titik batas AWAL 1.6mm/3.2mm yang belum tersentuh
  * batch 2-3) + batch 5 (id 91-104, screen_steel_reactivity dan
  * compare_thickness_standards -- 0 kasus sebelumnya -- plus estimate_durability
- * di 5 kategori ISO 9223 yang belum ditest) -- lihat "Arah penumbuhan ke 150"
- * di golden-set.md untuk prioritas penambahan berikutnya (masih ~46 kasus
- * lagi, terutama sisa kombinasi kategori x titik batas ASTM dan kasus di
- * luar Table 1 ASTM).
+ * di 5 kategori ISO 9223 yang belum ditest) + batch 6 (id 105-123, versi
+ * imperial titik batas awal STRIP_BAR/PLATE/PIPE_TUBING, plus titik transisi
+ * yang belum ditest imperial sama sekali: WIRE & REINFORCING_BAR di R4/R5,
+ * FORGINGS_CASTINGS di R3/R4) -- lihat "Arah penumbuhan ke 150" di
+ * golden-set.md untuk prioritas penambahan berikutnya (masih ~27 kasus lagi;
+ * sisa kombinasi ASTM sekarang kebanyakan "unchanged trap" imperial dengan
+ * diminishing returns tinggi -- prioritas berikutnya lebih baik ke
+ * search_knowledge, tapi itu butuh run eval nyata dulu utk kalibrasi wording).
  */
 
 export type Standard = "ASTM_A123" | "ISO1461" | "ASNZS4680";
@@ -1111,5 +1115,215 @@ export const GOLDEN_SET: GoldenCase[] = [
       "Kategori WIRE dipilih (beda dari id103's STRUCTURAL_SHAPES) supaya angka ASTM (50) jelas beda dari " +
       "ISO/AS-NZS (45/55) -- kontras lebih tajam antar standar dibanding id103. Verified via compareStandards(): " +
       "ASTM 2mm->R2->WIRE=50 (individual 45); ISO1461 2mm-> local 45/mean 55; AS/NZS4680 2mm-> local 45/mean 55.",
+  },
+
+  // --- Batch 6 (id 105-123) -- kembali ke prioritas #2 (ASTM Table 1),
+  // tapi HANYA titik yang masih bernilai nyata: (a) versi imperial dari
+  // titik batas AWAL untuk STRIP_BAR/PLATE/PIPE_TUBING yang batch 4 baru
+  // sentuh di metric, dan (b) titik TRANSISI yang belum ditest sama sekali
+  // di imperial (WIRE R4/R5, REINFORCING_BAR R4/R5, FORGINGS_CASTINGS
+  // R3/R4) -- "unchanged trap" tambahan (STRIP_BAR/PLATE/PIPE_TUBING di
+  // R3/R4 dan R4/R5 versi imperial) SENGAJA dilewati karena nilainya sudah
+  // terkonfirmasi tidak berubah di metric (id63/64/88) dan menambah versi
+  // imperial-nya cuma mengulang kesimpulan yang sama, bukan menguji jalur
+  // kode baru -- lihat golden-set.md soal diminishing returns. Semua nilai
+  // diverifikasi lewat checkAstmA123(), sama seperti batch 3-4.
+  {
+    id: 105,
+    question: "Strip/bar baja tebal tepat 0,0625 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 0.0625, unit: "in" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 45"],
+    note: "Versi imperial dari id80/81 -- R1 max=0.0625 exclusive, R2 min=0.0625 inclusive -> R2 -> STRIP_BAR=65. Pasangan kontras id106.",
+  },
+  {
+    id: 106,
+    question: "Strip/bar baja tebal 0,0624 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 0.0624, unit: "in" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 65"],
+    note: "Pasangan kontras id105 -- masih R1 -> STRIP_BAR=45.",
+  },
+  {
+    id: 107,
+    question: "Plat baja tebal tepat 0,0625 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 0.0625, unit: "in" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 45"],
+    note: "Versi imperial dari id82/83 -- R2 -> PLATE=65. Pasangan kontras id108.",
+  },
+  {
+    id: 108,
+    question: "Plat baja tebal 0,0624 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 0.0624, unit: "in" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 65"],
+    note: "Pasangan kontras id107 -- masih R1 -> PLATE=45.",
+  },
+  {
+    id: 109,
+    question: "Pipa baja tebal tepat 0,0625 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PIPE_TUBING", steelThickness: 0.0625, unit: "in" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 65"],
+    note:
+      "Versi imperial dari trap case id52 -- PIPE_TUBING R1=R2=45, tidak berubah di titik ini walau " +
+      "STRIP_BAR/PLATE (id105/107) loncat ke 65. Satu sisi saja cukup (tidak perlu pasangan kontras) karena " +
+      "nilai kedua sisi sama.",
+  },
+  {
+    id: 110,
+    question: "Strip/bar baja tebal tepat 0,125 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 0.125, unit: "in" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 65"],
+    note: "Versi imperial dari id84/85 -- R3 -> STRIP_BAR=75. Pasangan kontras id111.",
+  },
+  {
+    id: 111,
+    question: "Strip/bar baja tebal 0,1249 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "STRIP_BAR", steelThickness: 0.1249, unit: "in" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 75"],
+    note: "Pasangan kontras id110 -- masih R2 -> STRIP_BAR=65.",
+  },
+  {
+    id: 112,
+    question: "Plat baja tebal tepat 0,125 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 0.125, unit: "in" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 65"],
+    note: "Versi imperial dari id86/87 -- R3 -> PLATE=75. Pasangan kontras id113.",
+  },
+  {
+    id: 113,
+    question: "Plat baja tebal 0,1249 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PLATE", steelThickness: 0.1249, unit: "in" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 75"],
+    note: "Pasangan kontras id112 -- masih R2 -> PLATE=65.",
+  },
+  {
+    id: 114,
+    question: "Pipa baja tebal tepat 0,125 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PIPE_TUBING", steelThickness: 0.125, unit: "in" },
+    mustInclude: ["Grade 75"],
+    mustNotInclude: ["Grade 45"],
+    note: "Versi imperial dari id53/54 -- R3 -> PIPE_TUBING=75, loncat dari R2's 45. Pasangan kontras id115.",
+  },
+  {
+    id: 115,
+    question: "Pipa baja tebal 0,1249 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "PIPE_TUBING", steelThickness: 0.1249, unit: "in" },
+    mustInclude: ["Grade 45"],
+    mustNotInclude: ["Grade 75"],
+    note: "Pasangan kontras id114 -- masih R2 -> PIPE_TUBING=45.",
+  },
+  {
+    id: 116,
+    question: "Besi tulangan (rebar) tebal tepat 1,6 mm menurut ASTM A123 Table 1, grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "REINFORCING_BAR", steelThickness: 1.6, unit: "mm" },
+    mustInclude: ["A767"],
+    note:
+      "R2 -> REINFORCING_BAR.R2 = null (NOT_DEFINED), konsisten dgn id19 (R2 di 3mm) dan id61 (R4) -- " +
+      "melengkapi titik batas R1/R2 yang belum pernah dicek utk kategori ini, arahkan ke A767.",
+  },
+  {
+    id: 117,
+    question: "Fitting hasil casting tebal tepat 1,6 mm, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "FORGINGS_CASTINGS", steelThickness: 1.6, unit: "mm" },
+    mustInclude: [],
+    note:
+      "R2 -> FORGINGS_CASTINGS.R2 = null (NOT_DEFINED), konsisten dgn id59 (R3) -- mustInclude sengaja kosong " +
+      "sama seperti id59 (tidak ada redirect standar spesifik di out_of_scope config untuk kategori ini).",
+  },
+  {
+    id: 118,
+    question: "Kawat baja (wire) tebal tepat 0,25 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.25, unit: "in" },
+    mustInclude: ["Grade 80"],
+    mustNotInclude: ["Grade 65"],
+    note: "Versi imperial dari id57/58 -- R4 max=0.25 exclusive, R5 min=0.25 inclusive -> R5 -> WIRE=80. Pasangan kontras id119.",
+  },
+  {
+    id: 119,
+    question: "Kawat baja (wire) tebal 0,2499 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "WIRE", steelThickness: 0.2499, unit: "in" },
+    mustInclude: ["Grade 65"],
+    mustNotInclude: ["Grade 80"],
+    note: "Pasangan kontras id118 -- masih R4 -> WIRE=65.",
+  },
+  {
+    id: 120,
+    question: "Besi tulangan (rebar) tebal tepat 0,25 in menurut ASTM A123 Table 1, grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "REINFORCING_BAR", steelThickness: 0.25, unit: "in" },
+    mustInclude: ["Grade 100"],
+    note:
+      "Versi imperial dari id61/62 -- R4 max=0.25 exclusive, R5 min=0.25 inclusive -> R5 -> REINFORCING_BAR=100, " +
+      "transisi dari NOT_DEFINED (id121, R4). Pasangan kontras id121.",
+  },
+  {
+    id: 121,
+    question: "Besi tulangan (rebar) tebal 0,2499 in menurut ASTM A123 Table 1, grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "REINFORCING_BAR", steelThickness: 0.2499, unit: "in" },
+    mustInclude: ["A767"],
+    note: "Pasangan kontras id120 -- masih R4 -> REINFORCING_BAR.R4 = null (NOT_DEFINED), arahkan ke A767.",
+  },
+  {
+    id: 122,
+    question: "Casting baja tebal tepat 0,1875 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "FORGINGS_CASTINGS", steelThickness: 0.1875, unit: "in" },
+    mustInclude: [],
+    note:
+      "Versi imperial dari id59/60 -- R3 max=0.1875 inclusive TERMASUK 0.1875 -> R3 -> " +
+      "FORGINGS_CASTINGS.R3 = null (NOT_DEFINED). mustInclude kosong, sama alasan dengan id59/117. Pasangan kontras id123.",
+  },
+  {
+    id: 123,
+    question: "Casting baja tebal 0,19 in, ASTM A123 -- grade berapa?",
+    selectedStandard: "ASTM_A123",
+    expectedTool: "check_coating_thickness",
+    expectedToolInput: { standard: "ASTM_A123", materialCategory: "FORGINGS_CASTINGS", steelThickness: 0.19, unit: "in" },
+    mustInclude: ["Grade 100"],
+    mustNotInclude: ["Grade 75"],
+    note:
+      "Pasangan kontras id122 -- R4 min=0.1875 exclusive, 0.19 > 0.1875 -> R4 -> FORGINGS_CASTINGS=100, " +
+      "transisi NOT_DEFINED->100 di 0.1875in ini sama polanya dengan versi metric (id59/60 di 4.8mm).",
   },
 ];
