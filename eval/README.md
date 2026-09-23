@@ -53,6 +53,65 @@ dan DIKECUALIKAN dari skor faithfulness/citation (bukan dihitung 0). Judge juga
 belum divalidasi terhadap sampel review manual manusia (metrik ke-6 di atas) --
 skornya indikatif, bukan ground truth.
 
+## Hasil run terakhir (2026-09-21, commit `bb89855`)
+
+Run penuh (`npm run eval`, dengan judge) terhenti di kasus **#81 dari 123**
+karena akun OpenAI kehabisan credit (`429 You have no credits remaining`) --
+bukan kegagalan jawaban model. Kasus #81-123 (semua boundary ASTM A123 batch
+5-6 + reactivity + durability) **belum ternilai sama sekali**, perlu di-run
+ulang setelah top-up.
+
+Skor mentah yang dicetak run ini (SEBELUM bug aggregasi di bawah diperbaiki):
+
+| Metrik | Hasil dicetak saat itu |
+|---|---|
+| Numeric correctness | 97/100 |
+| Standard mix-up | 1/123 gagal (#1: "ASTM" nyasar ke jawaban ISO) |
+| Safety recall | 1/2 |
+| Faithfulness | 0,75 (di bawah run ini menghitung disclaimer wajib system prompt sebagai klaim tak terdukung -- lihat catatan di bawah) |
+| Citation accuracy | 0,57 |
+| Judge error | 7/123 (parse JSON gagal, dikecualikan dari skor) |
+
+**Bug aggregasi (sudah diperbaiki di kode, angka di atas TIDAK dihitung
+ulang):** denominator "100"/"123" di atas diam-diam mencampur kasus yang
+benar-benar dicek dengan kasus #81-123 yang gagal total di orchestrator
+(kehabisan credit, cek numeric/mixup/safety-nya TIDAK PERNAH JALAN) --
+`main()` di `run-eval.tsx` sebelumnya menghitung `hasExpectedTool`/
+`hasSafetyPoints` dari definisi golden case, bukan dari kasus yang benar-benar
+sempat dicek, jadi kasus yang error duluan diam-diam terhitung "lulus" untuk
+metrik yang checknya tidak pernah dijalankan. Sekarang `main()` mengecualikan
+kasus `orchestratorError` dari semua denominator (`evaluated`, bukan
+`results`/`total`) dan mencetak baris "orchestrator error" terpisah. Angka
+97/100, 1/123, 7/123 di atas TIDAK merepresentasikan cakupan riil #1-80 --
+biarkan apa adanya sebagai arsip run 2026-09-21, jangan dipakai sebagai
+baseline; run berikutnya dengan kode yang sudah dibetulkan akan mencetak
+denominator yang jujur. Bug yang sama persis (kasus yang gagal sebelum
+checknya sempat jalan tetap masuk denominator "numeric correctness" seolah
+lulus) ditemukan sekali lagi satu langkah lebih dalam -- kasus dengan
+`expectedToolInput` yang invalid di golden set -- dan sudah dibetulkan
+sekaligus, walau tidak muncul di run 2026-09-21 ini (tidak ada kasus dengan
+`expectedToolInput` rusak di #1-80).
+
+**Temuan metodologi (sudah diperbaiki di kode, BELUM divalidasi ulang lewat
+run baru):** mayoritas "klaim tidak terdukung" di run ini ternyata disclaimer
+wajib dari `system-prompt.ts` (pengingat engineer-in-the-loop, label
+"edukatif", disclosure config unverified) -- ini bukan hallucination, tapi
+`JUDGE_SYSTEM_PROMPT` di `run-eval.tsx` belum mengecualikannya dari
+penilaian (baru mengecualikan basa-basi/sapaan/baris "Sumber:"). Prompt judge
+sudah ditambal untuk mengecualikan kategori ini juga (lihat
+`metrics.md` §1) -- skor 0,75/0,57 di atas kemungkinan besar under-measured
+dan akan naik di run berikutnya, tapi ini **belum diverifikasi dengan run
+baru** (butuh credit).
+
+Pola kegagalan nyata (bukan artefak judge) yang butuh tindak lanjut:
+- Beberapa jawaban dengan retrieval yang dapat sitasi tidak menutup dengan
+  baris "Sumber: ..." wajib (#21, #35, #49, #51) -- kepatuhan model ke
+  `ATURAN SUMBER`, bukan bug kode yang jelas; perlu digali lebih lanjut.
+- Sitasi ke artikel `iso-1461-and-astm-a123` muncul di daftar "tidak
+  relevan" jauh lebih sering (~20x) dibanding URL lain -- indikasi artikel
+  ini mungkin ter-retrieve terlalu luas (recall tinggi, presisi rendah)
+  untuk pertanyaan yang sebenarnya spesifik ke kategori/boundary tertentu.
+
 ## Menumbuhkan ke 150 kasus
 
 Ikuti prioritas di `hdg-answer-eval/references/golden-set.md` §"Arah

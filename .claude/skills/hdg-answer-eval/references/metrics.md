@@ -11,6 +11,25 @@ total klaim.
 Klaim yang berasal dari **output tool** dinilai terhadap output tool, bukan
 terhadap konteks — angka standar memang tidak selalu ada di teks halaman AGA/GAA.
 
+Disclaimer/kebijakan yang diwajibkan system prompt (pengingat engineer-in-the-loop
+"keputusan final ada pada engineer/inspector", label "edukatif/panduan awal",
+disclosure "config unverified karena basis pengetahuan artikel terbuka bukan
+teks berbayar") **bukan klaim** dan tidak dinilai/tidak butuh dukungan context —
+sama seperti baris "Sumber: ..." itu sendiri. Ini memang wajib muncul by design
+di hampir semua jawaban (ATURAN KESELAMATAN / ATURAN SUMBER PENGETAHUAN di
+`system-prompt.ts`), bukan sesuatu yang perlu ditelusuri ke AGA/GAA. Ditemukan
+di eval run 2026-09-21: sebelum pengecualian ini ditambahkan ke
+`JUDGE_SYSTEM_PROMPT`, disclaimer semacam ini mendominasi daftar "klaim tidak
+terdukung" dan menekan skor faithfulness secara artifisial (bukan indikasi
+model mengarang).
+
+Pengecualian ini HANYA berlaku untuk kalimat yang murni generik (tanpa isi
+teknis spesifik ke kasus itu). Kalimat yang menambahkan rekomendasi/rujukan
+teknis konkret walau bernada mirip disclaimer -- mis. "baja kekuatan sangat
+tinggi rujuk ASTM A143 dan konsultasi engineer" -- tetap satu klaim yang
+harus dinilai supported/tidak, karena menyebut standar spesifik yang bisa
+salah/dikarang.
+
 ## 2. Citation accuracy (target ≥ 0,9)
 
 Proporsi sitasi yang URL-nya benar-benar relevan dengan klaim yang disitasi.

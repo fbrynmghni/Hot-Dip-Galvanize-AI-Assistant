@@ -90,11 +90,12 @@ scraping lewat robots.txt), dan vector store masih berupa file JSON lokal,
 belum Postgres/pgvector.
 
 **Fase 2 — Kualitas.** Hybrid search (BM25 + cosine, Reciprocal Rank Fusion)
-sudah berjalan. Golden set berisi 123 dari target 150 kasus, dievaluasi lewat
-`npm run eval` (detail metrik & cara pakai di `eval/README.md`) — skor
-faithfulness/citation accuracy masih agregat per korpus, belum divalidasi ke
-review manual manusia. Re-ranking dan dashboard eval sengaja tidak
-dikerjakan — di luar scope proyek portofolio ini.
+sudah berjalan. Golden set berisi 123 dari target 150 kasus. Run pertama
+`npm run eval` dengan API sungguhan sudah dieksekusi (2026-09-21) tapi
+terhenti di kasus #81/123 karena akun OpenAI kehabisan credit, bukan
+kegagalan jawaban — hasil, temuan, dan status re-run ada di `eval/README.md`.
+Re-ranking dan dashboard eval sengaja tidak dikerjakan — di luar scope
+proyek portofolio ini.
 
 **Fase 3 — Pro features.** Belum dimulai: vent hole advisor, defect photo
 triage, export laporan PDF, konteks Indonesia (SNI, harga lokal).

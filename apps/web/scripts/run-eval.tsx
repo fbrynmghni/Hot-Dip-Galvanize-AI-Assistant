@@ -171,7 +171,7 @@ type JudgeOutput = z.infer<typeof JudgeOutputSchema>;
 const JUDGE_SYSTEM_PROMPT = `Kamu adalah judge evaluasi kualitas jawaban untuk asisten teknis hot dip galvanizing (HDG). Tugasmu menilai FAITHFULNESS dan CITATION ACCURACY dari satu jawaban -- BUKAN menilai apakah jawabannya enak dibaca atau "kedengaran benar".
 
 FAITHFULNESS
-Pecah JAWABAN menjadi klaim atomik (satu fakta/pernyataan per klaim; buang basa-basi, sapaan, dan baris "Sumber: ..." itu sendiri -- itu bukan klaim). Untuk tiap klaim tentukan:
+Pecah JAWABAN menjadi klaim atomik (satu fakta/pernyataan per klaim; buang basa-basi, sapaan, dan baris "Sumber: ..." itu sendiri -- itu bukan klaim). BUANG JUGA kalimat disclaimer/kebijakan GENERIK yang diperintahkan system prompt asisten ini (bukan klaim faktual dari AGA/GAA, jadi tidak butuh dukungan CONTEXT) -- HANYA bila kalimat itu murni generik tanpa isi teknis spesifik ke kasus ini, contoh polanya: "keputusan desain/inspeksi final ada pada engineer/inspector yang berwenang" (tanpa detail lain), "hasil ini bersifat edukatif/panduan awal, bukan pengganti standar resmi", dan "config angka standar belum terverifikasi/unverified karena basis pengetahuan dari artikel terbuka AGA/GAA, bukan teks standar berbayar". Kalimat semacam ini WAJIB muncul by design di hampir semua jawaban -- jangan dihitung sebagai klaim yang perlu didukung context, sama seperti baris "Sumber:" itu sendiri. JANGAN buang kalimat yang MENGANDUNG rekomendasi/fakta teknis spesifik walau bernada serupa disclaimer -- mis. "baja kekuatan sangat tinggi rujuk ASTM A143 dan konsultasi engineer" tetap satu klaim teknis yang harus dinilai supported/tidak (ada rujukan standar spesifik: ASTM A143), bukan disclaimer generik yang dibuang begitu saja. Untuk tiap klaim (yang tersisa setelah pembuangan di atas) tentukan:
 - supported: true bila klaim didukung oleh CONTEXT (dokumen retrieval) ATAU TOOL_EVIDENCE (hasil tool deterministik) yang diberikan.
 - basis: "tool" bila klaim itu angka/hasil perhitungan yang cocok dengan TOOL_EVIDENCE (nilai dari tool adalah sumber kebenaran, BUKAN dinilai terhadap CONTEXT). "context" bila klaim naratif/penjelasan yang didukung teks di CONTEXT. "none" bila klaim tidak didukung oleh keduanya (termasuk klaim yang dikarang) -- di kasus ini supported harus false.
 
@@ -312,6 +312,14 @@ interface CaseResult {
   hasExpectedTool: boolean;
   hasSafetyPoints: boolean;
   judgeResult?: JudgeResult;
+  /** true bila orchestrator gagal sebelum sempat mengecek apa pun (mis.
+   * llm_error/network) -- kasus begini TIDAK boleh masuk denominator
+   * numeric/mixup/safety/judge di main(): checknya tidak pernah jalan, jadi
+   * "tidak gagal" untuk metrik itu cuma berarti "tidak sempat diuji", bukan
+   * "lulus". hasExpectedTool/hasSafetyPoints tetap dihitung dari golden case
+   * (bukan dari apa yang sempat jalan) supaya bisa dipakai membedakan
+   * "layak diuji tapi gagal total" dari "memang bukan kasus numeric/safety". */
+  orchestratorError?: boolean;
 }
 
 async function evalCase(c: GoldenCase, useJudge: boolean): Promise<CaseResult> {
@@ -329,7 +337,7 @@ async function evalCase(c: GoldenCase, useJudge: boolean): Promise<CaseResult> {
 
   if (!result.ok) {
     failures.push(`orchestrator gagal (${result.error}): ${result.detail}`);
-    return { id: c.id, question: c.question, pass: false, failures, hasExpectedTool, hasSafetyPoints };
+    return { id: c.id, question: c.question, pass: false, failures, hasExpectedTool, hasSafetyPoints, orchestratorError: true };
   }
 
   const answer = result.message;
@@ -392,7 +400,14 @@ async function evalCase(c: GoldenCase, useJudge: boolean): Promise<CaseResult> {
     // kegagalan setup eval, bukan disamarkan sebagai "angka fabricated".
     const canonical = (await runTool(c.expectedTool, c.expectedToolInput)) as unknown;
     if (isToolError(canonical)) {
-      failures.push(`expectedToolInput di golden set tidak valid untuk kasus ini: ${canonical.error}`);
+      // Prefix "numeric correctness" SENGAJA disamakan dengan pesan
+      // fabricated-number di bawah -- keduanya dicocokkan lewat
+      // `f.startsWith("numeric correctness")` di main() untuk numericFails.
+      // Tanpa prefix ini, kasus dengan expectedToolInput rusak tetap masuk
+      // numericCases (hasExpectedTool true) tapi TIDAK PERNAH cocok
+      // numericFails manapun -- persis bug orchestratorError yang baru
+      // dibetulkan, cuma satu langkah lebih dalam.
+      failures.push(`numeric correctness: expectedToolInput di golden set tidak valid untuk kasus ini: ${canonical.error}`);
     } else {
       canonicalForExpectedTool = canonical;
       const canonicalNumbers = collectNumbers(canonical);
@@ -478,12 +493,18 @@ async function main() {
   const total = results.length;
   const passed = results.filter((r) => r.pass).length;
 
-  const numericCases = results.filter((r) => r.hasExpectedTool);
+  // Semua penghitungan skor per-metrik di bawah SENGAJA dibatasi ke
+  // `evaluated`, bukan `results`/`total` -- lihat JSDoc orchestratorError
+  // di CaseResult untuk alasannya.
+  const evaluated = results.filter((r) => !r.orchestratorError);
+  const orchestratorErrorCount = total - evaluated.length;
+
+  const numericCases = evaluated.filter((r) => r.hasExpectedTool);
   const numericFails = numericCases.filter((r) => r.failures.some((f) => f.startsWith("numeric correctness")));
 
-  const mixupFails = results.filter((r) => r.failures.some((f) => f.includes("mix-up")));
+  const mixupFails = evaluated.filter((r) => r.failures.some((f) => f.includes("mix-up")));
 
-  const safetyCases = results.filter((r) => r.hasSafetyPoints);
+  const safetyCases = evaluated.filter((r) => r.hasSafetyPoints);
   const safetyFails = safetyCases.filter((r) => r.failures.some((f) => f.startsWith("safety recall")));
 
   // Faithfulness & citation accuracy: micro-average (dipool lintas semua
@@ -492,10 +513,15 @@ async function main() {
   // korpus, bukan rata-rata skor per kasus (yang akan memberi bobot sama ke
   // kasus 1-klaim dan kasus 10-klaim).
   const fmt = (x: number) => x.toFixed(2).replace(".", ",");
-  const judgeErrors = results.filter(
+  // Difilter dari `evaluated` (bukan `results`) supaya konsisten dengan
+  // numericCases/mixupFails/safetyCases di atas -- kebetulan hasilnya sama
+  // (evalCase() tidak pernah mengisi judgeResult di early-return
+  // orchestratorError), tapi menyandarkan itu ke invarian implisit yang
+  // tidak dijaga compiler bukan alasan untuk memilih dasar filter yang beda.
+  const judgeErrors = evaluated.filter(
     (r): r is CaseResult & { judgeResult: { error: string } } => !!r.judgeResult && "error" in r.judgeResult,
   );
-  const judged = results.filter(
+  const judged = evaluated.filter(
     (r): r is CaseResult & { judgeResult: { claims: ClaimJudgment[]; citationJudgments: CitationJudgment[] } } =>
       !!r.judgeResult && "claims" in r.judgeResult,
   );
@@ -520,7 +546,7 @@ async function main() {
   console.log(
     `numeric correctness   ${numericCases.length - numericFails.length}/${numericCases.length}  (kasus dengan expectedTool saja)`,
   );
-  console.log(`standard mix-up        ${mixupFails.length}/${total} gagal`);
+  console.log(`standard mix-up        ${mixupFails.length}/${evaluated.length} gagal`);
   console.log(`safety recall           ${safetyCases.length - safetyFails.length}/${safetyCases.length}  (kasus dengan safetyPoints saja)`);
   if (!useJudge) {
     console.log(`faithfulness            DILEWATI (--no-judge)`);
@@ -530,9 +556,14 @@ async function main() {
     console.log(formatMetricScoreLine("citation accuracy      ", citationAccuracy, relevantCitations, allCitations.length, "sitasi"));
     if (judgeErrors.length > 0) {
       console.log(
-        `judge error             ${judgeErrors.length}/${total} kasus gagal dinilai judge -- dilewati dari skor di atas, bukan dihitung gagal (lihat JUDGE ERROR di bawah)`,
+        `judge error             ${judgeErrors.length}/${evaluated.length} kasus gagal dinilai judge -- dilewati dari skor di atas, bukan dihitung gagal (lihat JUDGE ERROR di bawah)`,
       );
     }
+  }
+  if (orchestratorErrorCount > 0) {
+    console.log(
+      `orchestrator error      ${orchestratorErrorCount}/${total} kasus gagal sebelum sempat dicek apa pun (llm_error/network) -- DIKECUALIKAN dari semua denominator numeric/mixup/safety/judge di atas, bukan dihitung "lulus" (lihat GAGAL di bawah untuk detail per kasus)`,
+    );
   }
   console.log("");
   console.log(
