@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { z, ZodError } from "zod";
 import { runOrchestratedChat } from "@/lib/llm/orchestrator";
-
-// Rate limit (Upstash) belum ada -- lihat CLAUDE.md arsitektur "Fase 2".
-// Route ini belum dilindungi rate limit; jangan expose publik tanpa itu.
+import { enforceChatRateLimit } from "@/lib/rate-limit";
 
 const ChatRequest = z.object({
   messages: z
@@ -18,6 +16,11 @@ const ChatRequest = z.object({
 });
 
 export async function POST(request: Request) {
+  // Sebelum request.json(): pemanggil yang kena limit tidak boleh bisa
+  // memaksa server mem-parse body.
+  const limited = enforceChatRateLimit(request);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

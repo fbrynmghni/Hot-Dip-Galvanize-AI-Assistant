@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+// SENGAJA tanpa rate limit, beda dengan /api/chat: semua yang dilayani di
+// sini perhitungan lokal murni atas packages/engineering-config -- tidak ada
+// panggilan model berbayar, jadi argumen biaya di lib/rate-limit.ts tidak
+// berlaku. Kalau suatu saat route ini memanggil LLM, pasang gerbangnya.
 import { checkCoatingThickness } from "@/lib/tools/coating-thickness";
 import { compareStandards } from "@/lib/tools/coating-thickness/compare";
 import { estimateLife } from "@/lib/tools/durability";
