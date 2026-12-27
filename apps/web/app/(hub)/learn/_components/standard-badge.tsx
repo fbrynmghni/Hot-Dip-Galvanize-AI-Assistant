@@ -11,7 +11,7 @@ const STD_COLOR: Record<string, string> = {
 export function StdBadge({ std }: { std: "ASTM" | "ISO" | "AS/NZS" }) {
   return (
     <span
-      className={`stamp-label inline-block rounded border px-1.5 py-0.5 ${STD_COLOR[std]}`}
+      className={`stamp-label inline-block border px-1.5 py-0.5 ${STD_COLOR[std]}`}
     >
       {std}
     </span>

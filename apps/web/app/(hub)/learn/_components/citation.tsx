@@ -24,7 +24,7 @@ export function Cite({
       rel="noopener noreferrer"
       title={note}
       aria-label={`Sumber ${org}: ${note}`}
-      className={`ml-1 whitespace-nowrap rounded border px-1 py-0.5 align-middle font-mono text-[0.65rem] uppercase tracking-wide transition-colors hover:bg-steel-800 ${ORG_COLOR[org]}`}
+      className={`ml-1 whitespace-nowrap border px-1 py-0.5 align-middle font-mono text-[0.65rem] uppercase tracking-wide transition-colors hover:bg-steel-800 ${ORG_COLOR[org]}`}
     >
       {org}
     </a>

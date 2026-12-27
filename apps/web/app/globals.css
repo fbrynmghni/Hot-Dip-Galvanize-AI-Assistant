@@ -1,53 +1,39 @@
 @import "tailwindcss";
 
+/* Tema pixel retro '00. Warnanya sama dengan banner GitHub dan QMS Copilot,
+   supaya semua proyek terlihat satu keluarga. Nama token lama dipertahankan:
+   halaman lain ikut berubah tanpa perlu disentuh. */
 :root {
-  /* Steel — the base structure. Cool, near-black charcoal like oxidized plate. */
-  --steel-950: #0b0e11;
-  --steel-900: #12171b;
-  --steel-850: #171d22;
-  --steel-800: #1e262c;
-  --steel-700: #2a343b;
-  --steel-600: #3c4850;
-  --steel-400: #71828b;
-  --steel-300: #9aa9b1;
-  --steel-100: #e9edef;
+  --ink: #121a1b; /* garis tepi dan bayangan keras */
 
-  /* Zinc blue — cold rolled steel before the dip. */
-  --zinc-blue: #3d7cb0;
-  --zinc-blue-bright: #64abe0;
+  /* Baja: dinding pabrik di banner. */
+  --steel-950: #1f2b2c;
+  --steel-900: #283738;
+  --steel-850: #2e3f40;
+  --steel-800: #3a4a48;
+  --steel-700: #4a5d5b;
+  --steel-600: #5d7270;
+  --steel-400: #a3b5b1;
+  --steel-300: #c9d2ca;
+  --steel-100: #f4ecd8;
 
-  /* Kettle red — molten zinc at ~450°C. */
-  --kettle-red: #d3481f;
-  --kettle-red-bright: #ff7440;
+  /* Baja dingin sebelum dicelup. */
+  --zinc-blue: #4a86a8;
+  --zinc-blue-bright: #8fcbea;
 
-  /* Used sparingly: venting / safety callouts only. */
-  --hazard-yellow: #eab308;
+  /* Api di bawah kettle. */
+  --kettle-red: #ef7b2e;
+  --kettle-red-bright: #ff9359;
+
+  /* Helm dan crane; di teks tetap khusus peringatan. */
+  --hazard-yellow: #f2c230;
 
   --background: var(--steel-950);
   --foreground: var(--steel-100);
   --muted: var(--steel-300);
   --panel: var(--steel-900);
-  --panel-raised: var(--steel-850);
+  --panel-raised: var(--steel-800);
   --panel-border: var(--steel-700);
-
-  --temper-gradient: linear-gradient(
-    90deg,
-    var(--zinc-blue) 0%,
-    var(--zinc-blue-bright) 24%,
-    var(--steel-600) 50%,
-    var(--kettle-red) 76%,
-    var(--kettle-red-bright) 100%
-  );
-  --temper-gradient-radial: radial-gradient(
-      60% 50% at 12% 100%,
-      color-mix(in srgb, var(--kettle-red) 30%, transparent) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      55% 45% at 92% 0%,
-      color-mix(in srgb, var(--zinc-blue) 28%, transparent) 0%,
-      transparent 70%
-    );
 }
 
 @theme inline {
@@ -57,6 +43,7 @@
   --color-panel: var(--panel);
   --color-panel-raised: var(--panel-raised);
   --color-panel-border: var(--panel-border);
+  --color-ink: var(--ink);
   --color-steel-950: var(--steel-950);
   --color-steel-900: var(--steel-900);
   --color-steel-850: var(--steel-850);
@@ -74,91 +61,163 @@
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
   --font-mono: var(--font-data);
+  /* Pixel tidak punya sudut bulat. */
+  --radius-md: 0;
 }
 
-* {
-  border-color: var(--panel-border);
+/* Di dalam layer supaya kelas Tailwind seperti border-l-hazard-yellow tetap
+   menang. Di luar layer, aturan ini mengalahkan semua warna border. */
+@layer base {
+  * {
+    border-color: var(--panel-border);
+  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-body), Arial, Helvetica, sans-serif;
+  /* Huruf pixel cuma punya satu ketebalan; tebal buatan browser bikin kabur. */
+  font-synthesis-weight: none;
 }
 
-/* Fine blueprint grid — the drafting-table backdrop behind everything. */
-.blueprint-grid {
-  background-image:
-    linear-gradient(var(--steel-850) 1px, transparent 1px),
-    linear-gradient(90deg, var(--steel-850) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: -1px -1px;
-}
-
-/* The signature: a thin bar tracing the thermal spectrum of the dip,
-   cold zinc-blue steel to red-hot kettle. Used as the one recurring
-   accent — header underline, section rules, focus states. */
-.temper-bar {
-  height: 3px;
-  background-image: var(--temper-gradient);
-  background-size: 200% 100%;
-}
-
-.temper-text {
-  background-image: var(--temper-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Riveted steel plate panel: four corner rivets via layered radial gradients. */
-.panel {
-  position: relative;
-  background-color: var(--panel);
-  border: 1px solid var(--panel-border);
-  border-radius: 0.375rem;
-}
-
-.panel-riveted {
-  background-color: var(--panel);
-  background-image:
-    radial-gradient(circle 2.5px at 12px 12px, var(--steel-600) 45%, transparent 46%),
-    radial-gradient(circle 2.5px at calc(100% - 12px) 12px, var(--steel-600) 45%, transparent 46%),
-    radial-gradient(circle 2.5px at 12px calc(100% - 12px), var(--steel-600) 45%, transparent 46%),
-    radial-gradient(
-      circle 2.5px at calc(100% - 12px) calc(100% - 12px),
-      var(--steel-600) 45%,
-      transparent 46%
+@layer components {
+  /* Ciri khas tema: suhu proses dip dalam lima balok, dari baja dingin ke api
+     kettle. Batas warnanya tegas, bukan gradasi halus. */
+  .temper-bar {
+    height: 6px;
+    background-image: linear-gradient(
+      90deg,
+      var(--zinc-blue) 0 20%,
+      var(--zinc-blue-bright) 20% 40%,
+      var(--steel-100) 40% 60%,
+      var(--hazard-yellow) 60% 80%,
+      var(--kettle-red) 80% 100%
     );
-  background-repeat: no-repeat;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.375rem;
+  }
+
+  .temper-text {
+    color: var(--kettle-red);
+  }
+
+  .pixel-title {
+    text-shadow: 0.09em 0.09em 0 var(--ink);
+  }
+
+  /* Gambar disimpan di ukuran asli (1 piksel = 1 kotak) lalu dibesarkan browser. */
+  .pixel-art {
+    image-rendering: pixelated;
+  }
+
+  .panel-riveted,
+  .pixel-window {
+    background-color: var(--panel);
+    border: 3px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  a.panel-riveted:hover {
+    background-color: var(--panel-raised);
+  }
+
+  a.panel-riveted:active {
+    transform: translate(5px, 5px);
+    box-shadow: none;
+  }
+
+  /* Bilah judul jendela ala desktop awal 2000-an. */
+  .pixel-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    background-color: var(--kettle-red);
+    border-bottom: 3px solid var(--ink);
+    color: var(--ink);
+    font-family: var(--font-ui), monospace;
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .pixel-titlebar i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--ink);
+    background-color: var(--steel-100);
+  }
+
+  /* Panah bertangga, digambar dari tiga baris piksel. */
+  .pixel-arrow {
+    width: 10px;
+    height: 6px;
+    flex-shrink: 0;
+    background:
+      linear-gradient(currentColor 0 0) 0 0 / 10px 2px,
+      linear-gradient(currentColor 0 0) 2px 2px / 6px 2px,
+      linear-gradient(currentColor 0 0) 4px 4px / 2px 2px;
+    background-repeat: no-repeat;
+  }
+
+  .stamp-label {
+    font-family: var(--font-ui), monospace;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    color: var(--muted);
+  }
+
+  .pixel-ui {
+    font-family: var(--font-ui), monospace;
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .btn-forge {
+    font-family: var(--font-ui), monospace;
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    background-color: var(--kettle-red);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .btn-forge:hover:not(:disabled) {
+    background-color: var(--hazard-yellow);
+  }
+
+  .btn-forge:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+
+  /* Balok "sedang memproses": bergerak per langkah, seperti progress bar lama. */
+  .pixel-loading {
+    width: 7.5rem;
+    height: 1rem;
+    border: 3px solid var(--ink);
+    background: repeating-linear-gradient(90deg, var(--kettle-red) 0 9px, var(--ink) 9px 12px) no-repeat;
+    background-size: 0 100%;
+    animation: pixel-loading 1.8s steps(1) infinite;
+  }
+
+  .panel {
+    background-color: var(--panel-raised);
+    border: 2px solid var(--ink);
+  }
 }
 
-.stamp-label {
-  font-family: var(--font-data), monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.btn-forge {
-  background-image: linear-gradient(90deg, var(--zinc-blue) 0%, var(--kettle-red) 100%);
-  color: var(--steel-100);
-  transition: filter 150ms ease, transform 150ms ease;
-}
-
-.btn-forge:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-
-.btn-forge:active:not(:disabled) {
-  transform: translateY(1px);
+@keyframes pixel-loading {
+  0% { background-size: 12px 100%; }
+  17% { background-size: 36px 100%; }
+  34% { background-size: 60px 100%; }
+  50% { background-size: 84px 100%; }
+  67% { background-size: 100% 100%; }
+  84% { background-size: 0 100%; }
 }
 
 :focus-visible {
-  outline: 2px solid var(--zinc-blue-bright);
+  outline: 3px solid var(--zinc-blue-bright);
   outline-offset: 2px;
 }
 

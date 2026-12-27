@@ -13,7 +13,7 @@ export function ArticleHeader({
     <>
       <p className="stamp-label mb-2">{tag}</p>
       <h1
-        className="mb-3 text-2xl font-semibold uppercase tracking-wide text-steel-100 sm:text-3xl"
+        className="mb-3 pixel-title text-4xl leading-none text-steel-100 sm:text-5xl"
         style={{ fontFamily: "var(--font-display)" }}
       >
         {title}
@@ -41,7 +41,7 @@ export function HubPageHeader({
     <>
       <p className="stamp-label mb-2">{tag}</p>
       <h1
-        className="mb-2 text-2xl font-semibold uppercase tracking-wide text-steel-100"
+        className="mb-2 pixel-title text-4xl leading-none text-steel-100"
         style={{ fontFamily: "var(--font-display)" }}
       >
         {title}
@@ -61,7 +61,7 @@ export function Section({
   return (
     <section className="mb-10">
       <h2
-        className="mb-3 text-lg font-semibold uppercase tracking-wide text-steel-100"
+        className="mb-3 text-2xl leading-tight text-steel-100"
         style={{ fontFamily: "var(--font-display)" }}
       >
         {heading}

@@ -28,7 +28,7 @@ export default function GlossaryPage() {
       </dl>
 
       <h2
-        className="mb-3 mt-10 text-lg font-semibold uppercase tracking-wide text-steel-100"
+        className="mb-3 mt-10 text-lg font-semibold text-steel-100"
         style={{ fontFamily: "var(--font-display)" }}
       >
         Konversi satuan

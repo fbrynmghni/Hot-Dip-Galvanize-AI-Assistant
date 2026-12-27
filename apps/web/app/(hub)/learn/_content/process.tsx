@@ -29,7 +29,7 @@ export default function ProcessArticle() {
           {STEPS.map((s) => (
             <li key={s.n} className="panel flex gap-3 p-3">
               <span
-                className="stamp-label flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-panel-border text-steel-100"
+                className="stamp-label flex h-6 w-6 shrink-0 items-center justify-center border border-panel-border text-steel-100"
                 aria-hidden
               >
                 {s.n}

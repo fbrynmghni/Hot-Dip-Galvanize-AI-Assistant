@@ -1,8 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import { PixelSelect, type PixelOption } from "../components/pixel-select";
+import { PixelWindow } from "../components/pixel-window";
 import { ResultView } from "./result-view";
 import { MATERIAL_CATEGORIES } from "@/lib/tools/coating-thickness/schema";
+
+type Standard = "ASTM_A123" | "ISO1461" | "ASNZS4680";
+type MaterialCategory = (typeof MATERIAL_CATEGORIES)[number];
+type Unit = "mm" | "in";
+type Corrosivity = "C1" | "C2" | "C3" | "C4" | "C5" | "CX";
+
+const STANDARD_OPTIONS: PixelOption<Standard>[] = [
+  { value: "ASTM_A123", label: "ASTM A123" },
+  { value: "ISO1461", label: "ISO 1461" },
+  { value: "ASNZS4680", label: "AS/NZS 4680" },
+];
+const MATERIAL_OPTIONS: PixelOption<MaterialCategory>[] = MATERIAL_CATEGORIES.map((c) => ({
+  value: c,
+  label: c.replaceAll("_", " ").toLowerCase(),
+}));
+const UNIT_OPTIONS: PixelOption<Unit>[] = [
+  { value: "mm", label: "mm" },
+  { value: "in", label: "in" },
+];
+const CORROSIVITY_OPTIONS: PixelOption<Corrosivity>[] = (
+  ["C1", "C2", "C3", "C4", "C5", "CX"] as const
+).map((c) => ({ value: c, label: c }));
 
 async function callTool(name: string, body: unknown) {
   try {
@@ -23,28 +47,25 @@ async function callTool(name: string, body: unknown) {
 
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <section className="panel-riveted p-5">
-      <div className="mb-3 h-[2px] w-8 bg-kettle-red-bright" />
-      <h2
-        className="text-lg font-semibold uppercase tracking-wide text-steel-100"
-        style={{ fontFamily: "var(--font-display)" }}
-      >
-        {title}
-      </h2>
-      <p className="stamp-label mb-4 mt-1 normal-case tracking-normal">{subtitle}</p>
-      {children}
+    <section>
+      <PixelWindow title={<h2>{title}</h2>}>
+        <div className="p-5">
+          <p className="stamp-label mb-4">{subtitle}</p>
+          {children}
+        </div>
+      </PixelWindow>
     </section>
   );
 }
 
 function inputClass() {
-  return "rounded-md border border-panel-border bg-panel px-3 py-1.5 text-sm text-steel-100";
+  return "pixel-ui border-2 border-steel-600 bg-ink px-3 py-1 text-steel-100";
 }
 
 function ThicknessForm() {
-  const [standard, setStandard] = useState<"ASTM_A123" | "ISO1461" | "ASNZS4680">("ASTM_A123");
-  const [materialCategory, setMaterialCategory] = useState<(typeof MATERIAL_CATEGORIES)[number]>("PLATE");
-  const [unit, setUnit] = useState<"mm" | "in">("mm");
+  const [standard, setStandard] = useState<Standard>("ASTM_A123");
+  const [materialCategory, setMaterialCategory] = useState<MaterialCategory>("PLATE");
+  const [unit, setUnit] = useState<Unit>("mm");
   const [thickness, setThickness] = useState("10");
   const [isCasting, setIsCasting] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; data: unknown } | null>(null);
@@ -63,23 +84,9 @@ function ThicknessForm() {
   return (
     <Section title="Coating thickness" subtitle="ASTM A123 / ISO 1461 / AS-NZS 4680">
       <div className="flex flex-wrap gap-2 mb-2">
-        <select className={inputClass()} value={standard} onChange={(e) => setStandard(e.target.value as typeof standard)}>
-          <option value="ASTM_A123">ASTM A123</option>
-          <option value="ISO1461">ISO 1461</option>
-          <option value="ASNZS4680">AS/NZS 4680</option>
-        </select>
+        <PixelSelect label="Standar" value={standard} options={STANDARD_OPTIONS} onChange={setStandard} />
         {standard === "ASTM_A123" && (
-          <select
-            className={inputClass()}
-            value={materialCategory}
-            onChange={(e) => setMaterialCategory(e.target.value as typeof materialCategory)}
-          >
-            {MATERIAL_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c.replaceAll("_", " ").toLowerCase()}
-              </option>
-            ))}
-          </select>
+          <PixelSelect label="Kategori material" value={materialCategory} options={MATERIAL_OPTIONS} onChange={setMaterialCategory} />
         )}
         <input
           className={`${inputClass()} w-24`}
@@ -88,10 +95,7 @@ function ThicknessForm() {
           onChange={(e) => setThickness(e.target.value)}
         />
         {standard === "ASTM_A123" ? (
-          <select className={inputClass()} value={unit} onChange={(e) => setUnit(e.target.value as "mm" | "in")}>
-            <option value="mm">mm</option>
-            <option value="in">in</option>
-          </select>
+          <PixelSelect label="Satuan" value={unit} options={UNIT_OPTIONS} onChange={setUnit} />
         ) : (
           <label className="flex items-center gap-1.5 text-sm">
             <input type="checkbox" checked={isCasting} onChange={(e) => setIsCasting(e.target.checked)} />
@@ -101,7 +105,7 @@ function ThicknessForm() {
         <button
           onClick={submit}
           disabled={loading}
-          className="btn-forge rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-40"
+          className="btn-forge px-4 py-1 disabled:opacity-40"
         >
           Hitung
         </button>
@@ -113,7 +117,7 @@ function ThicknessForm() {
 
 function DurabilityForm() {
   const [coatingUm, setCoatingUm] = useState("80");
-  const [category, setCategory] = useState<"C1" | "C2" | "C3" | "C4" | "C5" | "CX">("C3");
+  const [category, setCategory] = useState<Corrosivity>("C3");
   const [result, setResult] = useState<{ ok: boolean; data: unknown } | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -133,17 +137,11 @@ function DurabilityForm() {
           onChange={(e) => setCoatingUm(e.target.value)}
         />
         <span className="text-sm self-center text-steel-300">µm</span>
-        <select className={inputClass()} value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
-          {(["C1", "C2", "C3", "C4", "C5", "CX"] as const).map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <PixelSelect label="Kategori korosivitas" value={category} options={CORROSIVITY_OPTIONS} onChange={setCategory} />
         <button
           onClick={submit}
           disabled={loading}
-          className="btn-forge rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-40"
+          className="btn-forge px-4 py-1 disabled:opacity-40"
         >
           Hitung
         </button>
@@ -175,7 +173,7 @@ function ReactivityForm() {
         <button
           onClick={submit}
           disabled={loading}
-          className="btn-forge rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-40"
+          className="btn-forge px-4 py-1 disabled:opacity-40"
         >
           Hitung
         </button>
@@ -190,7 +188,7 @@ export default function ToolsPage() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10 sm:px-10">
       <p className="stamp-label mb-2">CALC · ENGINEERING</p>
       <h1
-        className="mb-2 text-2xl font-semibold uppercase tracking-wide text-steel-100"
+        className="mb-2 pixel-title text-4xl leading-none text-steel-100"
         style={{ fontFamily: "var(--font-display)" }}
       >
         Kalkulator

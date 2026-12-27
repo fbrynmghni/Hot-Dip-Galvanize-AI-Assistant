@@ -22,18 +22,18 @@ export default function LearnIndexPage() {
           <Link
             key={a.slug}
             href={`/learn/${a.slug}`}
-            className="panel-riveted group flex flex-col p-5 transition-colors hover:border-steel-400"
+            className="panel-riveted group flex flex-col p-5"
           >
             <span className="stamp-label mb-3 text-steel-400">{a.tag}</span>
             <h2
-              className="text-lg font-semibold uppercase tracking-wide text-steel-100"
+              className="text-2xl leading-tight text-steel-100"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {a.title}
             </h2>
             <p className="mt-2 flex-1 text-sm text-steel-300">{a.dek}</p>
             <p className="stamp-label mt-4 text-steel-400">{a.persona}</p>
-            <span className="mt-3 h-[2px] w-8 bg-zinc-blue-bright transition-all group-hover:w-full" />
+            <span className="mt-3 h-[6px] w-8 bg-zinc-blue-bright transition-all group-hover:w-full" />
           </Link>
         ))}
       </div>

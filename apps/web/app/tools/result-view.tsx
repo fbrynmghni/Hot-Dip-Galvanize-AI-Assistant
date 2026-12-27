@@ -78,7 +78,7 @@ function Badge({ value }: { value: string }) {
   const accent = BADGE_ACCENT[value] ?? "var(--steel-300)";
   return (
     <span
-      className="rounded-full border px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wide"
+      className="border px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wide"
       style={{ borderColor: accent, color: accent }}
     >
       {value.replaceAll("_", " ")}
