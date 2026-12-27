@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getOpenAIClient, EMBEDDING_MODEL, EMBEDDING_DIM } from "../llm/openai-client";
+import { readBoolEnv } from "../env";
 import { expandQuery } from "./query-expansion";
 import { bm25Scores, tokenize } from "./bm25";
 import { cosineSimilarity } from "./vector";
@@ -43,7 +44,62 @@ export interface RetrieveResult {
 const DEFAULT_CACHE_DIR =
   process.env.INGEST_CACHE_DIR || join(process.cwd(), "..", "..", "workers", "ingest", ".cache");
 const RRF_K = 60;
+
+/**
+ * Apakah provider yang dikonfigurasi melayani endpoint embeddings.
+ *
+ * OPENAI_BASE_URL bisa diarahkan ke provider kompatibel-OpenAI yang melayani
+ * chat tapi TIDAK punya embeddings sama sekali. Groq contohnya, dan itu sudah
+ * diukur, bukan diasumsikan: `/embeddings` membalas 404 model_not_found dan
+ * `/models` memuat nol model embedding. Tanpa saklar ini retrieval memanggil
+ * endpoint itu sekali per request chat -- satu round-trip ~100-300 ms yang
+ * dijamin gagal, hanya untuk kembali ke BM25.
+ *
+ * Saklar operator, bukan turunan dari base URL: menebak dari hostname berarti
+ * menaruh allowlist provider pihak ketiga di dalam kode (fakta yang berubah
+ * tanpa repo ini berubah) dan salah menilai gateway yang MEMANG melayani
+ * embeddings. Default menyala, jadi salah ketik tidak bisa mematikannya.
+ *
+ * Dibaca saat dipanggil, bukan saat import, supaya test bisa memvariasikannya
+ * per kasus.
+ */
+export function vectorSearchEnabled(): boolean {
+  return readBoolEnv("RAG_VECTOR_SEARCH", true);
+}
 const LOW_CONFIDENCE_COSINE = 0.3;
+// BM25 di sini skor MENTAH tanpa normalisasi, jadi angkanya hanya berarti
+// relatif terhadap korpus. Diukur atas korpus Hub (30 chunk), query sudah
+// di-expand, top-1 score:
+//
+//   in-domain   14.69  "kenapa hasil galvanis kusam abu-abu"
+//   in-domain    8.08  "berapa ketebalan coating minimum ASTM A123 plat 10 mm"
+//   in-domain    3.72  "berapa lama galvanis bertahan"
+//   in-domain    2.90  "cara memperbaiki coating yang rusak"
+//   OUT          2.89  "tips wawancara kerja pertama"
+//   in-domain    1.71  "white rust saat penyimpanan"
+//   OUT          1.66  "siapa presiden pertama Indonesia"
+//   OUT          0.00  "resep rendang daging sapi"
+//
+// BAND-NYA TUMPANG TINDIH: in-domain terendah (1.71) ada DI BAWAH out-domain
+// tertinggi (2.89), jadi tidak ada ambang tunggal yang memisahkan keduanya.
+// Menaikkan ambang untuk menangkap "tips wawancara kerja" akan menandai
+// "white rust saat penyimpanan" -- pertanyaan yang jelas in-domain dan ada
+// isinya di korpus -- sebagai retrieval lemah, dan banner yang salah menyala
+// pada jawaban benar justru melatih pengguna mengabaikannya.
+//
+// 0.5 karena itu dipertahankan: ia hanya menyaring yang benar-benar nol
+// kecocokan. Perbaikan sebenarnya bukan menggeser angka ini melainkan
+// menormalisasi BM25 sebelum di-threshold, dengan kasus di eval/ yang
+// menjalankan query nyata atas cache nyata -- selama itu belum ada, ambang
+// apa pun di sini adalah tebakan yang menyamar jadi pengukuran.
+//
+// Konsekuensi yang perlu disadari: dengan vector search mati, band "low"
+// nyaris tak terjangkau -- nol kecocokan sudah jadi "no_context", dan
+// kecocokan apa pun hampir selalu lewat 0.5. Jadi banner retrieval-lemah
+// praktis tidak pernah menyala dalam konfigurasi ini.
+//
+// Catatan kedua: confidence diukur pada pemenang RRF, bukan pada skor BM25
+// terbaik di antara chunk yang dikembalikan; keduanya bisa beda chunk.
 const LOW_CONFIDENCE_BM25 = 0.5;
 
 /**
@@ -89,6 +145,8 @@ function loadChunks(cacheDir: string): CachedChunk[] {
 }
 
 async function queryEmbedding(query: string): Promise<number[] | null> {
+  if (!vectorSearchEnabled()) return null; // lihat vectorSearchEnabled()
+
   try {
     const client = getOpenAIClient();
     const res = await client.embeddings.create({
@@ -100,6 +158,30 @@ async function queryEmbedding(query: string): Promise<number[] | null> {
   } catch {
     return null; // OpenAI down/tanpa key -- retrieval jatuh ke BM25 saja, bukan crash.
   }
+}
+
+let warnedAboutEmptyEmbeddings = false;
+
+/**
+ * Vector search menyala tapi cache dibangun tanpa vektor.
+ *
+ * Terjadi saat seseorang membalik RAG_VECTOR_SEARCH ke on tanpa menjalankan
+ * ulang index-hub: query-nya ter-embed (satu round-trip berbayar per request)
+ * tapi tiap chunk tidak punya `embedding`, jadi cosine kosong dan hasilnya
+ * identik dengan BM25 saja -- lebih lambat, lebih mahal, tanpa satu pun
+ * error. Menyalakan saklar saja tidak membangun ulang cache, jadi satu-satunya
+ * hal yang bisa memberi tahu adalah log ini.
+ */
+function warnIfNoChunkEmbeddings(qEmbedding: number[] | null, candidates: CachedChunk[]): void {
+  if (!qEmbedding || warnedAboutEmptyEmbeddings) return;
+  if (candidates.some((c) => c.embedding)) return;
+
+  warnedAboutEmptyEmbeddings = true;
+  console.warn(
+    "[rag] RAG_VECTOR_SEARCH aktif tapi tidak satu pun chunk punya embedding. " +
+      "Query tetap di-embed (biaya + latensi) sementara hasilnya sama dengan BM25 saja. " +
+      "Jalankan ulang `npm run index-hub` untuk membangun cache berikut vektornya.",
+  );
 }
 
 function reciprocalRankFusion(rankings: string[][]): Map<string, number> {
@@ -140,6 +222,7 @@ export async function retrieve(query: string, opts: RetrieveOptions = {}): Promi
   const bm25 = bm25Scores(expanded, bm25Docs);
 
   const qEmbedding = await queryEmbedding(expanded);
+  warnIfNoChunkEmbeddings(qEmbedding, candidates);
   const cosine = new Map<string, number>();
   if (qEmbedding) {
     for (const c of candidates) {

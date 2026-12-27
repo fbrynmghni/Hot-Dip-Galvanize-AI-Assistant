@@ -23,31 +23,50 @@ services:
     #  - index-hub: cache RAG ada di workers/ingest/.cache/ yang di-gitignore,
     #    jadi tidak ikut ter-clone. Tanpa langkah ini retrieve.ts tidak
     #    menemukan chunk apa pun dan tiap jawaban chat balik "no_context".
-    #    Perlu OPENAI_API_KEY sudah ada saat build (untuk embedding).
+    #    Embedding-nya dilewati otomatis dari RAG_VECTOR_SEARCH di bawah --
+    #    tidak perlu --no-embed terpisah yang bisa berbeda dengannya.
     buildCommand: npm ci --include=dev && npm run build && npm run index-hub --workspace=apps/web
     # next start membaca PORT dari env dan bind ke 0.0.0.0 -- tidak perlu flag.
     # cwd = apps/web, yang dipakai retrieve.ts untuk me-resolve cache dir.
     startCommand: npm run start --workspace=apps/web
 
     envVars:
+      # Di-pin, bukan dibiarkan default. buildCommand memakai
+      # `tsx --env-file-if-exists` (lihat package.json), flag Node yang baru
+      # ada di rilis belakangan -- default Render yang lebih lama akan
+      # mematikan build dengan "bad option". Mencocokkan versi development
+      # juga menghapus satu kelas selisih build lokal vs Render.
+      - key: NODE_VERSION
+        value: "24"
+
       # sync: false -> nilainya diisi manual di Dashboard, tidak pernah masuk repo.
       - key: OPENAI_API_KEY
         sync: false
 
-      # Di-PIN ke snapshot, bukan alias "gpt-5.5". Alias bisa bergeser ke versi
-      # baru tanpa perubahan kode, dan itu menggeser skor golden set tanpa
-      # jejak di git -- masalah nyata karena target numeric correctness 100%.
-      # Lihat catatan yang sama di .env.example.
-      - key: OPENAI_MODEL
-        value: gpt-5.5-2026-04-23
+      # WAJIB. OPENAI_API_KEY di atas adalah kunci Groq (gsk_...), bukan
+      # OpenAI. SDK openai membaca var ini sendiri, jadi tidak ada kode yang
+      # perlu diubah -- tapi kalau var ini hilang, SDK kembali ke default
+      # api.openai.com dan SETIAP panggilan chat gagal auth.
+      - key: OPENAI_BASE_URL
+        value: https://api.groq.com/openai/v1
 
-      # Dimensi harus identik antara build (saat embedding di-generate) dan
-      # runtime (saat query di-embed). Mengubah salah satu saja membuat
-      # cosineSimilarity membandingkan vektor berbeda panjang.
-      - key: OPENAI_EMBEDDING_MODEL
-        value: text-embedding-3-large
-      - key: OPENAI_EMBEDDING_DIM
-        value: "1024"
+      # Model Groq, bukan model OpenAI. Nama ini sudah diverifikasi melayani
+      # chat + tool calling (orchestrator butuh tool calling; tanpa itu semua
+      # angka engineering berhenti bekerja -- aturan #1 CLAUDE.md).
+      - key: OPENAI_MODEL
+        value: openai/gpt-oss-120b
+
+      # Groq tidak punya endpoint embeddings; retrieval jalan BM25 saja.
+      # Alasan & pengukurannya di apps/web/lib/rag/retrieve.ts
+      # (vectorSearchEnabled). Dibaca saat build DAN runtime: index-hub
+      # memakainya untuk melewati embedding, retrieve() untuk melewati
+      # panggilan yang pasti 404.
+      #
+      # OPENAI_EMBEDDING_MODEL / _DIM sengaja TIDAK di-set -- tanpa provider
+      # embedding keduanya tak berarti, dan menuliskannya memberi kesan
+      # pencarian vektor aktif padahal tidak.
+      - key: RAG_VECTOR_SEARCH
+        value: "off"
 
       # CHAT_RATE_LIMIT / CHAT_RATE_WINDOW_MS sengaja TIDAK di-set di sini:
       # default kode (8 per 60 detik, apps/web/lib/rate-limit.ts) sudah yang

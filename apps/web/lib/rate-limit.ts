@@ -123,7 +123,12 @@ export function checkRateLimit(
     // Math.max(1, ...) supaya Retry-After tidak pernah 0 untuk request yang
     // ditolak; client yang menurut akan retry terlalu cepat.
     const retryAfterMs = (hits[0] ?? now) + rule.windowMs - now;
-    store.hits.set(key, hits);
+    // Hanya tulis balik kalau ada yang perlu diingat. Dengan rule.limit 0
+    // (kill-switch insiden) penolakan terjadi dengan hits KOSONG, dan menulis
+    // entri kosong untuk tiap kunci baru akan melewati MAX_TRACKED_KEYS --
+    // cap-nya ada di jalur izin, yang tak pernah tercapai saat limit 0. Itu
+    // persis mode yang dinyalakan SAAT banjir request.
+    if (hits.length > 0) store.hits.set(key, hits);
     return { allowed: false, remaining: 0, retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)) };
   }
 

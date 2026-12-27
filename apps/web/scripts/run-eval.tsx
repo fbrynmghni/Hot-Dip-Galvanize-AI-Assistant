@@ -28,11 +28,8 @@
  *   npm run eval -- --no-judge  # skip judge -- lebih murah, cuma metrik deterministik
  */
 
-import { config as loadEnv } from "dotenv";
 import { execSync } from "node:child_process";
-import { join } from "node:path";
 
-loadEnv({ path: join(__dirname, "..", "..", "..", ".env") });
 
 import { z } from "zod";
 import { GOLDEN_SET, type GoldenCase, type SafetyPoint } from "../../../eval/golden-set";
@@ -41,7 +38,7 @@ import { runTool } from "../lib/llm/run-tool";
 import { tools } from "../lib/llm/tools";
 import { ThicknessInput } from "../lib/tools/coating-thickness/schema";
 import { getOpenAIClient, CHAT_MODEL } from "../lib/llm/openai-client";
-import type { RetrievedChunk } from "../lib/rag/retrieve";
+import { vectorSearchEnabled, type RetrievedChunk } from "../lib/rag/retrieve";
 
 // SENGAJA duplikat (bukan reuse) dari BOLD_PATTERN/HEADING_PREFIX/
 // BULLET_PREFIX/CODE_FENCE_LINE di lib/format-chat-content.tsx: konsumsinya
@@ -472,6 +469,24 @@ function gitShortSha(): string {
   }
 }
 
+/**
+ * Host provider untuk header laporan.
+ *
+ * Baris ini dicetak SETELAH setiap kasus dijalankan dan dinilai, jadi apa pun
+ * yang melempar di sini membuang satu run penuh berikut biayanya dan
+ * menggantinya dengan stack trace. `??` tidak menangkap string kosong, dan
+ * `.env.example` mengirim `# OPENAI_BASE_URL=` yang kalau di-uncomment apa
+ * adanya menghasilkan "" -- lalu new URL("") melempar Invalid URL.
+ */
+function providerHost(): string {
+  const raw = process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1";
+  try {
+    return new URL(raw).host;
+  } catch {
+    return raw; // nilai tak bisa diparse tetap informatif, dan tidak fatal
+  }
+}
+
 async function main() {
   const idArg = process.argv.find((a) => a.startsWith("--id="))?.split("=")[1];
   const useJudge = !process.argv.includes("--no-judge");
@@ -542,6 +557,14 @@ async function main() {
 
   console.log("");
   console.log(`EVAL RUN ${new Date().toISOString().slice(0, 10)} · ${total} kasus · commit ${gitShortSha()}`);
+  // Provider & model ikut dicetak supaya tiap laporan menjelaskan dirinya
+  // sendiri. Tanpa ini, satu tabel skor di eval/README.md bisa membandingkan
+  // angka dari vendor dan keluarga model yang berbeda tanpa satu pun jejak --
+  // persis risiko yang dulu cuma dijaga dengan "pin ke snapshot".
+  console.log(
+    `  provider ${providerHost()} · model ${CHAT_MODEL} · judge ${JUDGE_MODEL}` +
+      ` · vector search ${vectorSearchEnabled() ? "on" : "off"}`,
+  );
   console.log("");
   console.log(
     `numeric correctness   ${numericCases.length - numericFails.length}/${numericCases.length}  (kasus dengan expectedTool saja)`,

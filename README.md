@@ -162,13 +162,13 @@ di golden set — dua-duanya saling mengunci.
 | Layer | Dipakai sekarang | Rencana |
 |---|---|---|
 | Framework | Next.js 15 + TypeScript, Tailwind CSS | — |
-| LLM | OpenAI API (`gpt-5.5`), tool calling | — |
-| Embedding | OpenAI `text-embedding-3-large` | — |
-| Retrieval | Lokal: BM25 + cosine similarity (Reciprocal Rank Fusion) atas cache JSON | Supabase Postgres + pgvector |
+| LLM | Groq (`openai/gpt-oss-120b`) lewat API kompatibel-OpenAI, tool calling | — |
+| Embedding | Tidak aktif — Groq tak punya endpoint embeddings | Kunci embedding terpisah (OpenAI `text-embedding-3-large`) |
+| Retrieval | Lokal: **BM25 saja** atas cache JSON (jalur cosine + RRF ada tapi mati tanpa provider embedding) | Supabase Postgres + pgvector |
 | Re-ranking | — | Cohere Rerank / Voyage rerank |
 | Ingestion | Python (httpx, trafilatura, pdfplumber) — pipeline & test siap | Crawl AGA sungguhan (GAA diblokir robots.txt) |
 | Validasi | Zod (TS) / Pydantic (Py) | — |
-| Deploy | Lokal (`npm run dev`) | Vercel + Supabase + cron worker |
+| Deploy | Render (`render.yaml`, region Singapura) | Supabase + cron worker |
 
 ---
 

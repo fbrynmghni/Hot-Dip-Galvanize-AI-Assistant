@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -88,5 +88,45 @@ describe("retrieve", () => {
     writeChunk(cacheDir, "a", ASTM_CHUNK);
     const result = await retrieve("ASTM A123", { cacheDir });
     expect(result.chunks.length).toBe(1);
+  });
+});
+
+describe("confidence saat vector search mati", () => {
+  let cacheDir: string;
+
+  beforeEach(() => {
+    cacheDir = mkdtempSync(join(tmpdir(), "galva-confidence-test-"));
+    // Groq & provider sejenis tak punya endpoint embeddings; saat itu cosine
+    // selalu 0 dan BM25 jadi SATU-SATUNYA sinyal penentu confidence.
+    process.env.RAG_VECTOR_SEARCH = "off";
+  });
+
+  afterEach(() => {
+    delete process.env.RAG_VECTOR_SEARCH;
+  });
+
+  function seedCorpus(dir: string) {
+    writeChunk(dir, "astm", ASTM_CHUNK);
+    writeChunk(dir, "iso", ISO_CHUNK);
+    writeChunk(dir, "general", GENERAL_CHUNK);
+  }
+
+  it("melaporkan 'ok' untuk query yang benar-benar cocok", async () => {
+    seedCorpus(cacheDir);
+    const result = await retrieve("ASTM A123 Table 1 Grade 75 plate thickness", { cacheDir });
+    expect(result.confidence).toBe("ok");
+  });
+
+  it("query tanpa token yang cocok jatuh ke no_context, BUKAN low", async () => {
+    seedCorpus(cacheDir);
+
+    // Mendokumentasikan kenyataan yang mudah disalahpahami: dengan vector
+    // search mati, band "low" nyaris tak terjangkau. Nol kecocokan -> ranked
+    // kosong -> no_context; ada kecocokan -> BM25 mentah hampir selalu lewat
+    // 0.5 -> ok. Supaya "low" kembali bermakna, BM25 perlu dinormalisasi dulu
+    // (lihat catatan pengukuran di atas LOW_CONFIDENCE_BM25) -- bukan sekadar
+    // digeser angkanya.
+    const result = await retrieve("resep rendang daging sapi kelapa", { cacheDir });
+    expect(result.confidence).toBe("no_context");
   });
 });

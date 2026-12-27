@@ -25,6 +25,11 @@ const TRUSTED_IP_HEADERS: readonly string[] = process.env.CLIENT_IP_HEADER
 /** Kunci untuk trafik yang tidak bisa diidentifikasi. */
 export const UNKNOWN_CLIENT_KEY = "unknown";
 
+// State sekali-per-proses. Tidak di-inject seperti store rate limit karena
+// yang ditandai memang kondisi tingkat-proses, bukan per-request; test
+// mendapat state segar lewat vi.resetModules() + import dinamis.
+let warnedAboutMissingHeader = false;
+
 /**
  * Tanpa satu pun header tepercaya (mis. `next dev` lokal, atau request
  * langsung ke origin) kembalikan kunci bersama: seluruh trafik tak
@@ -40,8 +45,26 @@ export function clientKeyFromHeaders(
     const value = headers.get(name)?.trim();
     if (value) return normalizeClientKey(value);
   }
+
+  // Jatuh ke kunci bersama itu fail-closed, TAPI konsekuensinya besar dan
+  // tidak kelihatan: seluruh pengunjung berbagi satu jatah, dan request ke-9
+  // dari siapa pun kena 429 tanpa ada yang bisa membedakannya dari rate limit
+  // normal. Kehadiran cf-connecting-ip/true-client-ip di Render adalah
+  // kesimpulan tentang perilaku edge-nya, bukan kontrak yang didokumentasikan
+  // -- jadi kalau asumsi itu meleset, log ini yang memberi tahu. Sekali per
+  // proses: ini hot path, dan satu baris sudah cukup untuk menandai kondisi
+  // yang berlaku untuk semua request, bukan untuk satu request.
+  if (!warnedAboutMissingHeader) {
+    warnedAboutMissingHeader = true;
+    console.warn(
+      `[client-ip] Tidak ada header tepercaya (${trusted.join(", ")}). ` +
+        `Semua pemanggil tak teridentifikasi berbagi satu jatah rate limit. ` +
+        `Setel CLIENT_IP_HEADER ke header yang benar-benar dikirim edge.`,
+    );
+  }
   return UNKNOWN_CLIENT_KEY;
 }
+
 
 /**
  * Perlebar alamat IPv6 jadi 8 grup penuh, atau null bila bukan IPv6 valid.

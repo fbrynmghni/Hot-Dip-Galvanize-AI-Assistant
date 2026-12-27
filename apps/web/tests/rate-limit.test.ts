@@ -170,6 +170,20 @@ describe("MAX_TRACKED_KEYS", () => {
     expect(store.hits.size).toBeLessThanOrEqual(MAX_TRACKED_KEYS);
   });
 
+  it("limit 0 tidak menumbuhkan store -- kill-switch tidak boleh jadi vektor OOM", () => {
+    const store = freshStore();
+    const blockAll: RateLimitRule = { limit: 0, windowMs: 60_000 };
+
+    // Kill-switch insiden dinyalakan justru SAAT banjir request. Penolakan
+    // terjadi dengan hits kosong, dan cap-nya ada di jalur izin yang tak
+    // pernah tercapai -- jadi entri kosong tidak boleh ditulis sama sekali.
+    for (let i = 0; i < MAX_TRACKED_KEYS + 500; i++) {
+      expect(checkRateLimit(store, `ip-${i}`, blockAll, T0).allowed).toBe(false);
+    }
+
+    expect(store.hits.size).toBe(0);
+  });
+
   it("meng-evict kunci tertua, bukan yang baru masuk", () => {
     const store = freshStore();
     for (let i = 0; i < MAX_TRACKED_KEYS; i++) checkRateLimit(store, `ip-${i}`, RULE, T0);

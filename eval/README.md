@@ -25,8 +25,9 @@ npm run eval -- --id=3      # satu kasus (debug)
 npm run eval -- --no-judge  # skip LLM-judge (faithfulness/citation) -- lebih murah
 ```
 
-**Biaya:** setiap kasus = satu chat completion sungguhan ke OpenAI (gpt-5.5)
-lewat orchestrator yang sama dipakai `/api/chat`, **plus satu panggilan
+**Biaya:** setiap kasus = satu chat completion sungguhan ke provider yang
+sedang dikonfigurasi (`OPENAI_BASE_URL` + `OPENAI_MODEL`; saat ini Groq
+`openai/gpt-oss-120b`) lewat orchestrator yang sama dipakai `/api/chat`, **plus satu panggilan
 LLM-judge tambahan** (faithfulness + citation accuracy, model bisa dibedakan
 lewat env `OPENAI_JUDGE_MODEL`) -- jadi ~2x biaya chat completion per kasus
 dibanding sebelum judge diimplementasikan. Pakai `--no-judge` untuk kembali
@@ -60,6 +61,14 @@ karena akun OpenAI kehabisan credit (`429 You have no credits remaining`) --
 bukan kegagalan jawaban model. Kasus #81-123 (semua boundary ASTM A123 batch
 5-6 + reactivity + durability) **belum ternilai sama sekali**, perlu di-run
 ulang setelah top-up.
+
+> **Angka di bawah diukur dengan provider & model yang BERBEDA dari konfigurasi
+> sekarang.** Run ini memakai OpenAI `gpt-5.5` dengan vector search aktif;
+> produksi kini memakai Groq `openai/gpt-oss-120b` dengan retrieval BM25 saja.
+> Skornya belum diukur ulang, jadi tabel ini adalah arsip historis — bukan
+> gambaran kualitas yang ter-deploy. Header laporan `npm run eval` sekarang
+> mencetak provider, model, judge, dan status vector search supaya run
+> berikutnya menjelaskan dirinya sendiri.
 
 Skor mentah yang dicetak run ini (SEBELUM bug aggregasi di bawah diperbaiki):
 

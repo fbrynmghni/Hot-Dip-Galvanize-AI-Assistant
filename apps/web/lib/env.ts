@@ -26,3 +26,27 @@ export function readIntEnv(
   }
   return parsed;
 }
+
+/**
+ * Baca saklar boolean dari env.
+ *
+ * Kosakata "mati" dibuat eksplisit dan lebih dari satu kata: operator yang
+ * menulis RAG_VECTOR_SEARCH=false wajar mengira itu mematikan sesuatu, dan
+ * perbandingan `!== "off"` saja akan diam-diam membiarkannya menyala. Nilai
+ * tak dikenal jatuh ke fallback -- salah ketik tidak boleh mematikan fitur
+ * tanpa suara.
+ */
+const FALSEY = new Set(["off", "false", "0", "no"]);
+const TRUTHY = new Set(["on", "true", "1", "yes"]);
+
+export function readBoolEnv(
+  name: string,
+  fallback: boolean,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const raw = env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (FALSEY.has(raw)) return false;
+  if (TRUTHY.has(raw)) return true;
+  return fallback;
+}

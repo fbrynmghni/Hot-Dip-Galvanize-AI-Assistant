@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { UNKNOWN_CLIENT_KEY, clientKeyFromHeaders, normalizeClientKey } from "@/lib/client-ip";
 
 describe("clientKeyFromHeaders", () => {
@@ -88,5 +88,39 @@ describe("normalizeClientKey", () => {
   it("dipakai oleh clientKeyFromHeaders", () => {
     const headers = new Headers({ "cf-connecting-ip": "2001:db8:1:2:dead:beef:0:1" });
     expect(clientKeyFromHeaders(headers)).toBe("2001:db8:1:2::/64");
+  });
+});
+
+describe("peringatan header tepercaya hilang", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  /** State peringatan hidup selama modul, jadi tiap test butuh modul segar. */
+  async function freshModule() {
+    vi.resetModules();
+    return import("@/lib/client-ip");
+  }
+
+  it("memperingatkan sekali saja, bukan tiap request", async () => {
+    const { clientKeyFromHeaders: fresh } = await freshModule();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    for (let i = 0; i < 5; i++) fresh(new Headers());
+
+    // Ini hot path: satu baris menandai kondisi yang berlaku untuk SEMUA
+    // request, jadi mengulanginya per request cuma membanjiri log.
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain("cf-connecting-ip");
+  });
+
+  it("tidak memperingatkan saat header tepercaya ada", async () => {
+    const { clientKeyFromHeaders: fresh } = await freshModule();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    fresh(new Headers({ "cf-connecting-ip": "203.0.113.5" }));
+
+    expect(warn).not.toHaveBeenCalled();
   });
 });

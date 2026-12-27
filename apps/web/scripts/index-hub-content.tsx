@@ -32,19 +32,18 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { config as loadEnv } from "dotenv";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ARTICLES, COMPONENTS } from "../app/(hub)/learn/_registry";
 import { extractCitedChunks, type HubChunkDraft } from "../lib/rag/hub-extract";
 import { inferStandardFamily } from "../lib/rag/standard-family";
 import { getOpenAIClient, EMBEDDING_MODEL, EMBEDDING_DIM } from "../lib/llm/openai-client";
-import { chunkKey } from "../lib/rag/retrieve";
+import { chunkKey, vectorSearchEnabled } from "../lib/rag/retrieve";
 
-// `next dev`/`next start` auto-load .env dari root repo; script berdiri sendiri
-// ini tidak lewat Next, jadi OPENAI_API_KEY perlu dimuat manual di sini --
-// sebelum getOpenAIClient() (lewat openai-client.ts) dipanggil di embedTexts().
-loadEnv({ path: join(__dirname, "..", "..", "..", ".env") });
+// .env dimuat oleh runner (`tsx --env-file-if-exists` di package.json), BUKAN
+// di sini. Panggilan dotenv di dalam file berjalan setelah blok import yang
+// di-hoist, sehingga const turunan-env di modul yang di-import (EMBEDDING_DIM,
+// CHAT_MODEL) terlanjur dihitung dari env shell dan mengabaikan .env.
 
 // Samakan dengan DEFAULT_CACHE_DIR di lib/rag/retrieve.ts -- next dev/start
 // dijalankan dari apps/web, jadi process.cwd() ada di apps/web juga saat
@@ -148,7 +147,12 @@ async function run({ cacheDir = DEFAULT_CACHE_DIR, embed = true } = {}): Promise
 }
 
 async function main() {
-  const noEmbed = process.argv.includes("--no-embed");
+  // Juga mati kalau provider-nya memang tidak punya embeddings. Tanpa ini,
+  // RAG_VECTOR_SEARCH=off (runtime) dan --no-embed (build) adalah dua
+  // deklarasi fakta yang sama yang bisa saling berbeda: operator yang
+  // menyalakan ulang vector search akan mendapat cache yang dibangun tanpa
+  // vektor sama sekali, dan gejalanya cosine 0 untuk setiap chunk tanpa error.
+  const noEmbed = process.argv.includes("--no-embed") || !vectorSearchEnabled();
   await run({ embed: !noEmbed });
 }
 
