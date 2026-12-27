@@ -1,224 +1,152 @@
-# GalvaAI — AI Assistant untuk Hot Dip Galvanizing
+**English** · [Bahasa Indonesia](README.id.md)
 
-Knowledge hub dan AI assistant yang menjawab pertanyaan seputar **hot dip
-galvanizing** (batch / after-fabrication) secara akurat, bersumber jelas, dan
-praktis — dari _"berapa ketebalan coating minimum untuk plat 10 mm?"_ sampai
-_"kenapa hasil galvanis saya kusam abu-abu dan tebal?"_
+![GalvaAI home page: pixel art of a crane dipping steel beams into a zinc kettle](docs/images/home.png)
 
-Dibangun dari sudut pandang metallurgical engineer yang bekerja di plant HDG,
-dipadukan dengan arsitektur RAG + LLM + tool calling.
+# GalvaAI: an AI assistant for hot-dip galvanizing
 
-Proyek ini portofolio & edukasi, bukan produk komersial — tidak ada rencana
-monetisasi.
+**Ask a question about zinc coating on steel. Tested code works out the numbers, the AI explains them, and you can check the sources.**
 
----
+**[Try it live](https://galva-ai.onrender.com)**. It answers in Indonesian. It runs on a free server that sleeps when nobody uses it, so the first page can take about a minute and an answer can take up to 30 seconds.
 
-## Kenapa bukan sekadar chatbot
+I'm Febryan, a QA/QC engineer with 5+ years in hot-dip galvanizing. I built this to combine what I know from quality work with AI engineering.
 
-Di domain ini, jawaban yang *terdengar* benar tapi salah satu angka
-ketebalannya bisa berujung pada sengketa inspeksi: produk yang sebenarnya lolos
-ditolak, atau produk yang gagal justru diterima. Jadi arsitekturnya dibangun
-di atas beberapa aturan yang tidak bisa ditawar:
+## The problem
 
-| Aturan | Konsekuensi teknis |
+Bridges, towers and fences are often dipped in molten zinc (about 450 °C) so they don't rust. This is called hot-dip galvanizing. Afterwards, an inspector measures the zinc layer and decides whether it is thick enough.
+
+That decision is easy to get wrong, because **the same measurement can pass under one standard and fail under another**. Take steel 10 mm thick with an average coating of 90 µm (0.09 mm):
+
+| Rule used | Minimum average | Result |
+|---|---|---|
+| ISO 1461 | 85 µm | ✅ Pass |
+| ASTM A123, steel plate | 75 µm | ✅ Pass |
+| ASTM A123, structural beam | 100 µm | ❌ Fail |
+
+Use the wrong row and good steel gets rejected, or bad steel gets shipped.
+
+A normal chatbot makes this worse. It can give a wrong number that sounds right.
+
+## The solution
+
+GalvaAI splits the work: **code calculates, AI explains.**
+
+![Chat answering whether a 90 micron coating passes ISO 1461, with its sources](docs/images/chat.png)
+
+*A real answer from the live site, shown in the current design. In English: "Yes, 90 µm meets ISO 1461. For 10 mm steel the minimum is 70 µm at any one spot and 85 µm on average. The standard table used here has not been officially verified."*
+
+| Feature | What it does |
 |---|---|
-| **LLM tidak menghitung angka engineering** | Ketebalan, umur layanan, konversi satuan, dan reaktivitas dikerjakan fungsi murni yang teruji, bukan ditebak model |
-| **Angka berasal dari config terversi** | Tidak ada angka standar yang di-hardcode di kode atau diketik manual di halaman konten |
-| **Standar tidak pernah dicampur** | Angka ASTM dan ISO/AS-NZS tidak berada di satu tabel tanpa label |
-| **Verifikasi sebelum config, test sebelum kode** | Setiap angka dicek ke dokumen standar asli; titik batas punya unit test lebih dulu |
-| **Sel kosong bukan izin menebak** | Kombinasi yang tidak dicakup tabel dikembalikan sebagai `NOT_DEFINED` beserta arahan |
-| **Keselamatan disebut saat relevan** | Rongga tertutup tanpa vent dapat meledak di kettle — ini isu safety, bukan kualitas |
-| **Setiap klaim teknis bersitasi** | Link ke sumber AGA/GAA yang bisa dicek pembaca |
+| **Chat** | Answers questions in plain language and lists its sources |
+| **Calculators** | Checks coating thickness against three standards, estimates how long a coating lasts, and flags steel that reacts strongly with zinc |
+| **Knowledge hub** | 10 short articles and a glossary, with links to the American and Australian galvanizing associations (AGA and GAA) |
 
-Contoh kenapa ini penting: baja 10 mm dengan rata-rata terukur 90 µm **lolos**
-ISO 1461 (≥ 85), **lolos** ASTM A123-24 sebagai _plate_ (Grade 75), tapi
-**tidak lolos** sebagai _rolled beam_ (Grade 100). Satu produk, tiga jawaban
-berbeda — tergantung standar dan kategori materialnya.
+## How it works
 
----
-
-## Fitur
-
-- **Chat** (`/chat`) — tanya jawab berbasis retrieval (RAG) + tool calling ke
-  OpenAI. Angka selalu dihitung oleh kalkulator di baliknya, jawaban ditutup
-  dengan sitasi `[AGA]`/`[GAA]`, dan setiap ukuran yang disebut (mm atau in)
-  otomatis ditampilkan dengan padanan satuannya supaya user tidak perlu
-  mengonversi sendiri.
-- **Kalkulator** (`/tools`) — ketebalan coating (ASTM A123, ISO 1461, AS/NZS
-  4680), estimasi umur layanan, dan screening reaktivitas baja (Sandelin).
-  Semua fungsi murni yang diuji di titik batas standar.
-- **Knowledge Hub** (`/learn`) — 10 artikel yang membahas proses galvanizing
-  sampai life-cycle cost, plus glosarium istilah EN–ID dan daftar sumber yang
-  disitasi.
-
----
-
-## Coba sendiri
-
-Butuh Node.js 20+ dan API key OpenAI.
-
-```bash
-git clone <url-repo-ini>
-cd "AI Assistant HDG"
-npm install
-cp .env.example .env        # isi OPENAI_API_KEY minimal
-npm run dev                 # buka http://localhost:3000
+```mermaid
+flowchart TD
+    U[You ask a question] --> API[Server checks the request<br/>and limits how often you can ask]
+    API --> S[Search: finds matching passages<br/>in the knowledge hub]
+    S --> AI[AI model reads the question<br/>and the passages]
+    AI -->|needs a number| C[Calculators: tested code]
+    T[(Standards tables<br/>JSON files)] --> C
+    C -->|exact result| AI
+    AI --> R[Answer with sources]
 ```
 
-Perintah lain yang berguna:
-
-```bash
-npm test                    # vitest, ~100 test (kalkulator, RAG, tool routing, dst.)
-npm run eval                # golden set lewat orchestrator sungguhan — biaya API nyata, lihat eval/README.md
-```
-
----
-
-## Status proyek
-
-**Fase 0 — Persiapan.** Selesai. Blueprint, 6 skill Claude Code yang
-mengodifikasi disiplin engineering-nya, config awal 4 standar, dan tinjauan
-lisensi AGA/GAA sudah beres (ringkasannya ada di
-[`legal.md`](.claude/skills/hdg-rag-ingest/references/legal.md)). Verifikasi
-resmi angka standar masih menunggu — lihat catatan di bawah.
-
-**Fase 1 — MVP.** Aplikasinya jalan end-to-end: chat, tiga kalkulator, dan
-knowledge hub semua sudah bisa dicoba di atas. Yang belum: crawl langsung ke
-situs AGA/GAA (retrieval saat ini berjalan di atas hasil index konten
-`/learn` sendiri, bukan hasil crawl situs asosiasi — GAA juga memblokir
-scraping lewat robots.txt), dan vector store masih berupa file JSON lokal,
-belum Postgres/pgvector.
-
-**Fase 2 — Kualitas.** Hybrid search (BM25 + cosine, Reciprocal Rank Fusion)
-sudah berjalan. Golden set berisi 123 dari target 150 kasus. Run pertama
-`npm run eval` dengan API sungguhan sudah dieksekusi (2026-09-21) tapi
-terhenti di kasus #81/123 karena akun OpenAI kehabisan credit, bukan
-kegagalan jawaban — hasil, temuan, dan status re-run ada di `eval/README.md`.
-Re-ranking dan dashboard eval sengaja tidak dikerjakan — di luar scope
-proyek portofolio ini.
-
-**Fase 3 — Pro features.** Belum dimulai: vent hole advisor, defect photo
-triage, export laporan PDF, konteks Indonesia (SNI, harga lokal).
-
-> **Angka standar di repo ini belum diverifikasi secara resmi.** Semua config
-> ditandai `"unverified": true`, dan setiap output tool membawa status ini
-> sampai ke jawaban. Jangan dipakai sebagai dasar keputusan inspeksi sebelum
-> diverifikasi ke edisi standar yang dimiliki secara sah — lihat aturan #12 di
-> `CLAUDE.md` untuk kenapa status ini permanen di proyek non-komersial ini.
-
----
-
-## Struktur repo
-
-```
-.
-├── CLAUDE.md                      # Aturan aktif + arsitektur (dibaca tiap sesi kerja)
-├── docs/blueprint-v1.md           # Blueprint naratif utuh (arsip)
-├── .claude/skills/                # Disiplin engineering, dikodifikasi sebagai skill
-│   ├── hdg-standards-config/      # Tabel standar & prosedur verifikasi
-│   ├── hdg-engineering-tool/      # Resep kalkulator deterministik
-│   ├── hdg-rag-ingest/            # Crawl, chunking, retrieval, legal
-│   ├── hdg-chat-guardrails/       # System prompt, tool calling, guardrail
-│   ├── hdg-content-writer/        # Konten knowledge hub
-│   └── hdg-answer-eval/           # Golden set & metrik kualitas
-├── apps/web/                      # Next.js 15 + TypeScript + Tailwind
-│   ├── app/(hub)/learn/           # 10 artikel knowledge hub
-│   ├── app/(hub)/glossary/        # Glosarium EN ↔ ID
-│   ├── app/(hub)/sources/         # Daftar sumber AGA/GAA yang disitasi
-│   ├── app/chat/                  # UI chat
-│   ├── app/tools/                 # UI kalkulator
-│   ├── app/api/chat/route.ts
-│   ├── app/api/tools/[name]/route.ts
-│   └── tests/                     # vitest
-├── packages/engineering-config/   # Tabel standar (JSON, versioned) — sumber angka
-├── workers/ingest/                # Crawler & embedder (Python) — pipeline siap, crawl AGA sungguhan belum dijalankan
-└── eval/                          # Golden set (golden-set.ts) + runner npm run eval
-```
-
----
-
-## Skill
-
-Repo ini menyimpan disiplin engineering-nya sebagai skill Claude Code, bukan
-hanya sebagai dokumen — jadi aturannya benar-benar dipakai tiap kali kode di
-area terkait disentuh, bukan cuma dibaca sekali lalu terlupakan.
-
-| Skill | Dipanggil saat |
-|---|---|
-| `hdg-standards-config` | Menyentuh tabel/angka standar, verifikasi edisi, file config |
-| `hdg-engineering-tool` | Membuat atau mengubah kalkulator engineering |
-| `hdg-rag-ingest` | Crawler, chunking, embedding, retrieval |
-| `hdg-chat-guardrails` | System prompt, tool calling, orchestrator, guardrail |
-| `hdg-content-writer` | Menulis halaman `/learn`, glosarium, FAQ |
-| `hdg-answer-eval` | Golden set, metrik, uji regresi jawaban |
-
-Perubahan tabel standar atau aturan system prompt wajib disertai kasus baru
-di golden set — dua-duanya saling mengunci.
-
----
+1. **Search.** The server looks for passages that match the question. This pattern is called RAG (retrieval-augmented generation): the AI reads first, then answers.
+2. **Calculate.** If the question needs a number, the AI asks a calculator to run. This is called tool calling. The AI is told never to work out the number itself.
+3. **Explain.** The AI turns the result into a short answer. The page lists the sources below it.
 
 ## Tech stack
 
-| Layer | Dipakai sekarang | Rencana |
+| Part | Technology | Why |
 |---|---|---|
-| Framework | Next.js 15 + TypeScript, Tailwind CSS | — |
-| LLM | Groq (`openai/gpt-oss-120b`) lewat API kompatibel-OpenAI, tool calling | — |
-| Embedding | Tidak aktif — Groq tak punya endpoint embeddings | Kunci embedding terpisah (OpenAI `text-embedding-3-large`) |
-| Retrieval | Lokal: **BM25 saja** atas cache JSON (jalur cosine + RRF ada tapi mati tanpa provider embedding) | Supabase Postgres + pgvector |
-| Re-ranking | — | Cohere Rerank / Voyage rerank |
-| Ingestion | Python (httpx, trafilatura, pdfplumber) — pipeline & test siap | Crawl AGA sungguhan (GAA diblokir robots.txt) |
-| Validasi | Zod (TS) / Pydantic (Py) | — |
-| Deploy | Render (`render.yaml`, region Singapura) | Supabase + cron worker |
+| Website and server | Next.js 15, React 19, TypeScript | Pages and API live in one app, so there is one thing to deploy |
+| Design | Tailwind CSS, own pixel art theme | Same look as my other projects |
+| AI model | `gpt-oss-120b` on Groq | Free to start, supports tool calling, and follows the OpenAI format, so the provider can be changed in settings |
+| Search | BM25 (keyword search), written in TypeScript | Groq has no embedding model. Meaning-based search is built too, but switched off |
+| Input checks | Zod | Rejects bad input before it reaches a calculator |
+| Data pipeline | Python | Collects and splits web articles. Built and tested, but not yet run on the real sites |
+| Testing | Vitest, pytest | 150 tests for the web app, 37 for the pipeline |
+| Hosting | Render | Every push to `main` is deployed automatically |
 
----
+## What this project shows
 
-## Standar yang didukung
+| Skill | Where to look |
+|---|---|
+| Making AI safer to use for technical numbers | [`orchestrator.ts`](apps/web/lib/llm/orchestrator.ts) runs the search, the AI and the calculators in order |
+| Turning industry standards into tested code | [`coating-thickness/`](apps/web/lib/tools/coating-thickness) and its [boundary tests](apps/web/tests/coating-thickness.test.ts) |
+| Building search for AI (RAG) | [`retrieve.ts`](apps/web/lib/rag/retrieve.ts) |
+| Checking AI answers in a systematic way | [123 test questions](eval/golden-set.ts) and a [scoring script](apps/web/scripts/run-eval.tsx) |
+| Preparing an app for public use | [Rate limiting](apps/web/lib/rate-limit.ts) and [deployment setup](render.yaml) |
 
-| Standar | Konteks | Output |
-|---|---|---|
-| **ASTM A123/A123M-24** | Amerika Utara, banyak proyek EPC/oil & gas | Coating Grade per kategori material (7 kategori) + tebal terukur |
-| **ISO 1461** | Internasional, Eropa, Asia | Local min & mean min (µm) per tebal baja |
-| **AS/NZS 4680** | Australia & Selandia Baru | Local min & average min (µm) per tebal baja |
-| **ISO 9223** | Klasifikasi korosivitas C1–CX | Laju korosi zinc untuk estimasi umur |
+### Decisions I can explain
 
-ISO 1461 dan AS/NZS 4680 disimpan sebagai config terpisah meski tabelnya
-mirip — batas di 1,5 mm berbeda arah (ISO `≥ 1,5` → 45/55; AS/NZS `≤ 1,5` →
-35/45). Baut, mur, dan hardware yang di-centrifuge mengikuti ASTM A153,
-bukan A123.
+- **The AI is not allowed to calculate.** This costs an extra call to the model, but the number comes from code that can be tested.
+- **A gap in a table stays a gap.** If a standard doesn't cover a case, the calculator says "not defined" instead of guessing from the nearest row.
+- **Standards are never mixed.** ISO 1461 and AS/NZS 4680 look almost the same but treat 1.5 mm steel differently, so each has its own file.
+- **I changed AI provider to keep it free.** Moving from OpenAI to Groq meant giving up meaning-based search for now.
 
----
+## How it was tested
 
-## Sumber & atribusi
+- **Calculators:** automated tests cover the exact thickness where a rule changes, because that is where mistakes happen.
+- **AI answers:** the project has 123 questions with expected results. **The current model has not been scored on them yet.** The first run, on the previous model, stopped at question 81 when the API credit ran out. It also showed that the scoring script was counting unanswered questions as passed. I fixed the script and don't quote those scores. The [evaluation notes](eval/README.md) have the details.
 
-Pengetahuan domain bersumber dari dua asosiasi industri:
+## Limitations
 
-- **American Galvanizers Association (AGA)** — https://galvanizeit.org/
-- **Galvanizers Association of Australia (GAA)** — https://gaa.com.au/
+- **Do not use this to accept or reject real products.** The standard values come from public web pages, not from the paid official documents, so they are marked "unverified" in every result.
+- The knowledge base is small: 10 articles summarised from AGA and GAA pages.
+- Keyword search can miss a question that uses different words from the articles.
+- The free AI plan has a daily limit. When it runs out, the chat shows an error, but the calculators and articles still work.
+- Questions are sent to Groq, an outside company. Don't enter confidential data.
 
-Proyek ini **tidak berafiliasi resmi** dengan AGA maupun GAA, dan tidak
-menggunakan logo atau merek keduanya. Konten hub ditulis ulang dengan bahasa
-sendiri dan selalu menyertakan tautan ke sumbernya; halaman sumber tidak
-ditampilkan ulang secara utuh. Kalkulator milik asosiasi (*Life-Cycle Cost
-Calculator*, *Durability of Galvanizing Estimator*) dirujuk lewat link, tidak
-di-clone.
+**Next:** score the current model on all 123 questions, then turn meaning-based search back on and compare the two.
 
-Teks standar ASTM/ISO/AS-NZS berhak cipta dan **tidak dimuat utuh** di repo
-ini — yang disimpan hanya nilai numerik yang diperlukan tool, beserta rujukan
-nomor tabel dan klausulnya. Aturan lengkap ada di
-[`legal.md`](.claude/skills/hdg-rag-ingest/references/legal.md).
+## Run it yourself
 
----
+You need Node.js 24 and a free [Groq API key](https://console.groq.com/keys).
 
-## Disclaimer
+```bash
+git clone https://github.com/fbrynmghni/Hot-Dip-Galvanize-AI-Assistant.git
+cd Hot-Dip-Galvanize-AI-Assistant
+npm install
+cp .env.example .env
+ln -s ../../.env apps/web/.env
+```
 
-GalvaAI bersifat **edukatif dan pendukung keputusan**. Ini bukan pengganti
-engineer atau inspector berwenang. Keputusan desain, spesifikasi, dan
-penerimaan hasil galvanis tetap berada pada pihak yang berwenang, mengacu pada
-edisi standar yang berlaku di proyek masing-masing.
+Set these four values in `.env`:
 
----
+```
+OPENAI_API_KEY=your_groq_key
+OPENAI_BASE_URL=https://api.groq.com/openai/v1
+OPENAI_MODEL=openai/gpt-oss-120b
+RAG_VECTOR_SEARCH=off
+```
 
-## Lisensi
+Then build the search index and start the app:
 
-[MIT](LICENSE) — berlaku untuk kode dan konten asli repo ini. Tidak berlaku
-untuk materi pihak ketiga yang dirujuk (AGA, GAA, dan badan standar).
+```bash
+npm run index-hub --workspace=apps/web
+npm run dev        # http://localhost:3000
+npm test           # runs the web app tests
+```
+
+<details>
+<summary>Folder structure</summary>
+
+```
+apps/web/                     Website, API, calculators and search
+packages/engineering-config/  Standards tables (JSON)
+eval/                         123 test questions and evaluation notes
+workers/ingest/               Python pipeline for collecting articles
+.claude/skills/               Written rules for the AI coding assistant
+docs/                         Original design document and images
+```
+
+</details>
+
+## About
+
+Built by **Febryan Mughni**, QA/QC engineer moving into AI engineering. [LinkedIn](https://www.linkedin.com/in/fbrynmghni/) · [GitHub](https://github.com/fbrynmghni) · [My other project, QMS Copilot](https://github.com/fbrynmghni/qms-copilot)
+
+Knowledge comes from the [American Galvanizers Association](https://galvanizeit.org/) and the [Galvanizers Association of Australia](https://gaa.com.au/). This project is not affiliated with either. Code is under the [MIT license](LICENSE).
